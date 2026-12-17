@@ -1,0 +1,27 @@
+rows:
+  - under: container
+    label: Env
+    mergeBy: name
+    columns:
+      - {header: SOURCE, path: .source}
+      - {header: VALUE, path: .value}
+    sources:
+      - from: import
+        prefix: .prefix
+        entries:
+          - {relation: import-configmap, targetPath: .data}
+          - {relation: import-secret, targetPath: .data, decode: base64}
+      - from: variable
+        name: .name
+        value:
+          - {relation: env-configmap, targetPath: .data}
+          - {relation: env-secret, targetPath: .data, decode: base64}
+          - rootPathFrom: .valueFrom.fieldRef.fieldPath
+            default: "<runtime>"
+            source: fieldRef
+          - when: .valueFrom.resourceFieldRef.resource
+            literal: "<runtime>"
+            source: resourceFieldRef
+            sourceDetail: .valueFrom.resourceFieldRef.resource
+          - {when: .valueFrom, literal: "<runtime>", source: valueFrom}
+          - {path: .value, default: "", source: literal}

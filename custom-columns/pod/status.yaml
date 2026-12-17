@@ -1,0 +1,10 @@
+columns:
+  - header: STATUS
+    path: .status.phase
+  - header: RESTARTS
+    paths:
+      - .status.containerStatuses[*].restartCount
+      - .status.initContainerStatuses[*].restartCount
+      - .status.ephemeralContainerStatuses[*].restartCount
+  - header: START
+    path: .status.startTime
