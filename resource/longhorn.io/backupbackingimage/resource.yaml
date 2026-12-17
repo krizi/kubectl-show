@@ -1,0 +1,33 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: backupbackingimage.longhorn.io.v1beta2
+spec:
+  entity:
+    name: BackupBackingImage
+    source:
+      apiVersion: longhorn.io/v1beta2
+      kind: BackupBackingImage
+    id:
+      - namespace
+      - name
+    associations:
+      - name: backing-image
+        many-to-one:
+          entity: BackingImage
+        join:
+          via: nameRef
+          path: .spec.backingImage
+      - name: backup-target
+        many-to-one:
+          entity: BackupTarget
+        join:
+          via: nameRef
+          path: .spec.backupTargetName
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

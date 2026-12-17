@@ -1,0 +1,6 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Target
+metadata:
+  name: metrics-server
+spec:
+  provider: metricsServer

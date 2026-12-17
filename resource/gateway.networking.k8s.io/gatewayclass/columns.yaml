@@ -1,0 +1,14 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.gatewayclass.gateway.networking.k8s.io.v1beta1.controller
+spec:
+  name: controller
+  resourceRefs:
+    - apiVersion: gateway.networking.k8s.io/v1beta1
+      kind: GatewayClass
+    - apiVersion: gateway.networking.k8s.io/v1
+      kind: GatewayClass
+  column:
+    header: CONTROLLER
+    path: .spec.controllerName

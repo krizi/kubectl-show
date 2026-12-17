@@ -1,0 +1,16 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: resourcequota.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: v1
+      kind: ResourceQuota
+  column:
+    header: STATUS
+    render: |-
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if .Resource.status.hard -}}{{ .Color "highlight" "Enforced" }}
+      {{- else -}}{{ .Color "note" "Not reported" }}
+      {{- end -}}

@@ -1,0 +1,21 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: poddisruptionbudget.policy.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: policy/v1
+      kind: PodDisruptionBudget
+  column:
+    header: STATUS
+    render: |-
+      {{- $s := .Resource.status -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if eq (condition $s.conditions "DisruptionAllowed").reason "SyncFailed" -}}{{ .Color "error" "SyncFailed" }}
+      {{- else if not $s -}}{{ .Color "note" "Not reported" }}
+      {{- else if and (ne $s.expectedPods nil) (eq $s.expectedPods 0) -}}{{ .Color "note" "No matching Pods" }}
+      {{- else if lt (or $s.currentHealthy 0) (or $s.desiredHealthy 0) -}}{{ .Color "warning" "Below budget" }}
+      {{- else if not $s.disruptionsAllowed -}}{{ .Color "note" "No disruptions allowed" }}
+      {{- else -}}{{ .Color "highlight" "Disruptions allowed" }}
+      {{- end -}}

@@ -1,0 +1,337 @@
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: Logging
+    metadata:
+      name: main
+      labels:
+        sink: 'true'
+    spec:
+      controlNamespace: ops
+      watchNamespaces:
+        - shop
+      watchNamespaceSelector:
+        matchLabels:
+          team: finance
+      fluentd: {}
+    status:
+      configCheckResults:
+        current: true
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: Logging
+    metadata:
+      name: second
+    spec:
+      controlNamespace: other-ops
+      watchNamespaces:
+        - shop
+      fluentbit: {}
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: Logging
+    metadata:
+      name: tenant
+    spec:
+      loggingRef: private
+      controlNamespace: tenant-ops
+      allowClusterResourcesFromAllNamespaces: true
+      defaultFlow:
+        globalOutputRefs:
+          - remote
+      errorOutputRef: remote
+  - apiVersion: v1
+    kind: Namespace
+    metadata:
+      name: billing
+      labels:
+        team: finance
+  - apiVersion: v1
+    kind: Namespace
+    metadata:
+      name: shop
+  - apiVersion: v1
+    kind: Namespace
+    metadata:
+      name: sandbox
+      labels:
+        audit: 'off'
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: web-0
+      namespace: shop
+      labels:
+        app: web
+        tier: front
+        quiet: 'true'
+    spec:
+      nodeName: worker-a
+      containers:
+        - name: app
+        - name: sidecar
+      initContainers:
+        - name: setup
+      ephemeralContainers:
+        - name: inspect
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: sidecar-only
+      namespace: shop
+      labels:
+        app: web
+        tier: front
+    spec:
+      nodeName: worker-a
+      containers:
+        - name: sidecar
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: wrong-host
+      namespace: shop
+      labels:
+        app: web
+        tier: front
+    spec:
+      nodeName: worker-b
+      containers:
+        - name: app
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: missing-tier
+      namespace: shop
+      labels:
+        app: web
+    spec:
+      nodeName: worker-a
+      containers:
+        - name: app
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: ledger
+      namespace: billing
+      labels:
+        app: web
+        tier: front
+    spec:
+      nodeName: worker-a
+      containers:
+        - name: app
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: ignored
+      namespace: sandbox
+      labels:
+        app: web
+        tier: front
+    spec:
+      nodeName: worker-a
+      containers:
+        - name: app
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: FluentbitAgent
+    metadata:
+      name: collector
+    spec: {}
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: FluentbitAgent
+    metadata:
+      name: other-collector
+    spec:
+      loggingRef: private
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: FluentdConfig
+    metadata:
+      name: settings
+      namespace: ops
+    spec: {}
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: Flow
+    metadata:
+      name: web
+      namespace: shop
+    spec:
+      match:
+        - exclude:
+            container_names:
+              - sidecar
+        - select:
+            labels:
+              app: web
+              tier: front
+            hosts:
+              - worker-a
+        - exclude:
+            labels:
+              quiet: 'true'
+      localOutputRefs:
+        - file
+      globalOutputRefs:
+        - loki
+        - missing
+    status:
+      active: false
+      problemsCount: 1
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: Flow
+    metadata:
+      name: invoices
+      namespace: billing
+    spec:
+      globalOutputRefs:
+        - loki
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: Flow
+    metadata:
+      name: unwatched
+      namespace: outside
+    spec: {}
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: Flow
+    metadata:
+      name: private
+      namespace: shop
+    spec:
+      loggingRef: private
+      globalOutputRefs:
+        - remote
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: Flow
+    metadata:
+      name: local
+      namespace: outside
+    spec:
+      localOutputRefs:
+        - file
+        - missing
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: Output
+    metadata:
+      name: file
+      namespace: shop
+    spec:
+      file:
+        path: /logs/shop
+    status:
+      active: true
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: Output
+    metadata:
+      name: file
+      namespace: outside
+    spec:
+      nullout: {}
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: Output
+    metadata:
+      name: unused
+      namespace: shop
+    spec:
+      stdout: {}
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: ClusterFlow
+    metadata:
+      name: audit
+      namespace: ops
+    spec:
+      match:
+        - exclude:
+            namespace_labels:
+              audit: 'off'
+        - select:
+            namespaces:
+              - billing
+              - sandbox
+              - shop
+            namespaces_regex:
+              - '^(billing|sandbox)$'
+            labels:
+              app: web
+      globalOutputRefs:
+        - loki
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: ClusterFlow
+    metadata:
+      name: second-audit
+      namespace: other-ops
+    spec:
+      globalOutputRefs:
+        - loki
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: ClusterOutput
+    metadata:
+      name: loki
+      namespace: ops
+    spec:
+      loki:
+        url: https://logs.example.invalid
+    status:
+      active: true
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: ClusterOutput
+    metadata:
+      name: loki
+      namespace: other-ops
+    spec:
+      file: {}
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: ClusterOutput
+    metadata:
+      name: remote
+      namespace: tenant-output
+    spec:
+      loggingRef: private
+      loki: {}
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: ClusterOutput
+    metadata:
+      name: remote
+      namespace: z-extra
+    spec:
+      loggingRef: private
+      stdout: {}
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: SyslogNGFlow
+    metadata:
+      name: syslog
+      namespace: shop
+    spec:
+      localOutputRefs:
+        - local
+      globalOutputRefs:
+        - global
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: SyslogNGOutput
+    metadata:
+      name: local
+      namespace: shop
+    spec:
+      file: {}
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: SyslogNGClusterFlow
+    metadata:
+      name: system
+      namespace: ops
+    spec:
+      globalOutputRefs:
+        - global
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: SyslogNGClusterOutput
+    metadata:
+      name: global
+      namespace: ops
+    spec:
+      syslog: {}
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: LoggingRoute
+    metadata:
+      name: forward
+    spec:
+      source: private
+      targets:
+        matchLabels:
+          sink: 'true'

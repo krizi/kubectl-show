@@ -1,0 +1,29 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: acraccesstoken.generators.external-secrets.io.v1alpha1
+spec:
+  entity:
+    name: ACRAccessToken
+    source:
+      apiVersion: generators.external-secrets.io/v1alpha1
+      kind: ACRAccessToken
+    id:
+      - namespace
+      - name
+    associations:
+      - name: workload-identity
+        many-to-one:
+          entity: ServiceAccount
+        join:
+          via: objectRef
+          path: .spec.auth.workloadIdentity.serviceAccountRef
+          defaults:
+            kind: ServiceAccount
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

@@ -1,0 +1,117 @@
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: gateway.networking.k8s.io/v1
+    kind: HTTPRoute
+    metadata:
+      name: shop
+      namespace: demo
+      labels:
+        suite: shop
+    spec:
+      parentRefs:
+        - name: public
+          namespace: edge
+          sectionName: shop-https
+      rules:
+        - backendRefs:
+            - name: web
+              port: 80
+  - apiVersion: gateway.networking.k8s.io/v1
+    kind: HTTPRoute
+    metadata:
+      name: plain
+      namespace: demo
+      labels:
+        suite: shop
+    spec:
+      parentRefs:
+        - name: public
+          namespace: edge
+          sectionName: http
+      rules:
+        - backendRefs:
+            - name: web
+              port: 80
+  - apiVersion: gateway.networking.k8s.io/v1
+    kind: HTTPRoute
+    metadata:
+      name: admin
+      namespace: demo
+    spec:
+      parentRefs:
+        - name: public
+          namespace: edge
+          sectionName: admin-https
+  - apiVersion: gateway.networking.k8s.io/v1
+    kind: Gateway
+    metadata:
+      name: public
+      namespace: edge
+    spec:
+      gatewayClassName: example
+      listeners:
+        - name: http
+          port: 80
+          protocol: HTTP
+        - name: shop-https
+          port: 443
+          protocol: HTTPS
+          hostname: shop.example.test
+          tls:
+            mode: Terminate
+            certificateRefs:
+              - name: shop-tls
+        - name: admin-https
+          port: 443
+          protocol: HTTPS
+          hostname: admin.example.test
+          tls:
+            mode: Terminate
+            certificateRefs:
+              - name: admin-tls
+                namespace: certs
+        - name: reports-https
+          port: 443
+          protocol: HTTPS
+          hostname: reports.example.test
+          tls:
+            mode: Terminate
+            certificateRefs:
+              - name: not-issued
+  - apiVersion: v1
+    kind: Secret
+    metadata:
+      name: shop-tls
+      namespace: edge
+  - apiVersion: v1
+    kind: Secret
+    metadata:
+      name: admin-tls
+      namespace: certs
+      labels:
+        site: admin
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: web
+      namespace: demo
+    spec:
+      selector:
+        app: web
+      ports:
+        - port: 80
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: web-0
+      namespace: demo
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: main
+          image: nginx
+          env:
+            - name: PORT
+              value: '80'

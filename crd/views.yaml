@@ -1,0 +1,372 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: views.kubectl-orm.krizi.github.io
+spec:
+  group: kubectl-orm.krizi.github.io
+  scope: Namespaced
+  names:
+    plural: views
+    singular: view
+    kind: View
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          required:
+            - spec
+          properties:
+            apiVersion:
+              type: string
+            kind:
+              type: string
+            metadata:
+              type: object
+            spec:
+              type: object
+              oneOf:
+                - required:
+                    - query
+                  not:
+                    anyOf:
+                      - required:
+                          - name
+                      - required:
+                          - resourceRef
+                      - required:
+                          - resourceRefs
+                      - required:
+                          - columns
+                      - required:
+                          - rows
+                      - required:
+                          - relationPaths
+                      - required:
+                          - types
+                      - required:
+                          - units
+                - required:
+                    - name
+                  not:
+                    anyOf:
+                      - required:
+                          - query
+                      - required:
+                          - terminal
+                  oneOf:
+                    - required:
+                        - resourceRef
+                    - required:
+                        - resourceRefs
+                  anyOf:
+                    - required:
+                        - columns
+                    - required:
+                        - rows
+                    - required:
+                        - relationPaths
+              properties:
+                query:
+                  type: string
+                  minLength: 1
+                terminal:
+                  type: object
+                  minProperties: 1
+                  properties:
+                    columns:
+                      type: array
+                      minItems: 1
+                      items:
+                        type: object
+                        required:
+                          - header
+                        oneOf:
+                          - required:
+                              - field
+                          - required:
+                              - format
+                        not:
+                          required:
+                            - format
+                            - type
+                        properties:
+                          header:
+                            type: string
+                            minLength: 1
+                          field:
+                            type: string
+                            minLength: 1
+                          type:
+                            type: string
+                            minLength: 1
+                          format:
+                            type: string
+                            minLength: 1
+                    empty:
+                      type: string
+                      minLength: 1
+                name:
+                  type: string
+                  minLength: 1
+                  pattern: '^[^/,\s]([^/,]*[^/,\s])?$'
+                resourceRef: &resourceRef
+                  type: object
+                  required:
+                    - apiVersion
+                    - kind
+                  oneOf:
+                    - properties:
+                        apiVersion:
+                          enum:
+                            - '*'
+                        kind:
+                          enum:
+                            - '*'
+                    - not:
+                        anyOf:
+                          - properties:
+                              apiVersion:
+                                enum:
+                                  - '*'
+                          - properties:
+                              kind:
+                                enum:
+                                  - '*'
+                  properties:
+                    apiVersion:
+                      type: string
+                      pattern: '^(\*|([a-z0-9]([-a-z0-9.]*[a-z0-9])?/)?[a-z]([-a-z0-9]*[a-z0-9])?)$'
+                    kind:
+                      type: string
+                      pattern: '^(\*|[A-Za-z]([-A-Za-z0-9]*[A-Za-z0-9])?)$'
+                resourceRefs:
+                  type: array
+                  minItems: 1
+                  items: *resourceRef
+                relationPaths:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: array
+                    minItems: 1
+                    items:
+                      type: string
+                      minLength: 1
+                columns: &columns
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    oneOf:
+                      - required:
+                          - ref
+                        maxProperties: 1
+                      - required:
+                          - header
+                        not:
+                          required:
+                            - ref
+                        oneOf:
+                          - required:
+                              - path
+                          - required:
+                              - paths
+                          - required:
+                              - relation
+                          - required:
+                              - target
+                              - query
+                          - required:
+                              - render
+                            not:
+                              anyOf:
+                                - required:
+                                    - path
+                                - required:
+                                    - paths
+                                - required:
+                                    - relation
+                                - required:
+                                    - target
+                                - required:
+                                    - query
+                                - required:
+                                    - type
+                                - required:
+                                    - scope
+                    properties:
+                      ref:
+                        type: string
+                        minLength: 1
+                        pattern: '^[^/,\s]([^/,]*[^/,\s])?$'
+                      header: &text
+                        type: string
+                        minLength: 1
+                      render: *text
+                      path: *text
+                      paths:
+                        type: array
+                        minItems: 1
+                        items: *text
+                      type: *text
+                      relation: *text
+                      target: *text
+                      scope: *text
+                      query:
+                        type: object
+                        oneOf:
+                          - required:
+                              - promql
+                          - required:
+                              - usage
+                        properties:
+                          promql: *text
+                          relations:
+                            type: array
+                            items: *text
+                          usage:
+                            type: string
+                            enum:
+                              - cpu
+                              - memory
+                rows:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    oneOf:
+                      - required:
+                          - virtual
+                        not:
+                          required:
+                            - selectorMatches
+                      - required:
+                          - label
+                          - sources
+                        not:
+                          required:
+                            - selectorMatches
+                      - required:
+                          - selectorMatches
+                        maxProperties: 1
+                    properties:
+                      selectorMatches: *text
+                      virtual:
+                        type: object
+                        required:
+                          - apiVersion
+                          - kind
+                        properties:
+                          apiVersion:
+                            type: string
+                            pattern: '^([a-z0-9]([-a-z0-9.]*[a-z0-9])?/)?[a-z]([-a-z0-9]*[a-z0-9])?$'
+                          kind:
+                            type: string
+                            pattern: '^[A-Za-z]([-A-Za-z0-9]*[A-Za-z0-9])?$'
+                      under: *text
+                      label: *text
+                      mergeBy:
+                        type: string
+                        enum:
+                          - name
+                      sources:
+                        type: array
+                        minItems: 1
+                        items:
+                          type: object
+                          oneOf:
+                            - required:
+                                - name
+                                - value
+                            - required:
+                                - entries
+                          properties:
+                            from: *text
+                            name: *text
+                            prefix: *text
+                            value: &alternatives
+                              type: array
+                              minItems: 1
+                              items:
+                                type: object
+                                oneOf:
+                                  - required:
+                                      - relation
+                                      - targetPath
+                                  - required:
+                                      - path
+                                  - required:
+                                      - rootPathFrom
+                                  - required:
+                                      - literal
+                                properties:
+                                  relation: *text
+                                  targetPath: *text
+                                  decode:
+                                    type: string
+                                    enum:
+                                      - base64
+                                  path: *text
+                                  rootPathFrom: *text
+                                  literal:
+                                    type: string
+                                  default:
+                                    type: string
+                                  when: *text
+                                  source:
+                                    type: string
+                                  sourceDetail: *text
+                            entries: *alternatives
+                      columns: *columns
+                units:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - id
+                      - unitType
+                    properties:
+                      id: *text
+                      unitType: *text
+                      factor: &quantity
+                        x-kubernetes-int-or-string: true
+                        anyOf:
+                          - type: integer
+                          - type: string
+                      fromBase: *text
+                      toBase: *text
+                      range:
+                        type: object
+                        properties:
+                          from: *quantity
+                          to: *quantity
+                      decimals:
+                        type: integer
+                        minimum: 0
+                        maximum: 18
+                      icon:
+                        type: string
+                      label:
+                        type: string
+                      render: *text
+                      orientation:
+                        type: string
+                        enum:
+                          - left
+                          - center
+                          - right
+                types:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - id
+                      - unitType
+                    properties:
+                      id: *text
+                      unitType: *text
+                      inputUnit: *text
+                      unit: *text

@@ -1,0 +1,12 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: clusterexternalsecret.external-secrets.io.v1.store
+spec:
+  name: store
+  resourceRefs:
+    - apiVersion: external-secrets.io/v1
+      kind: ClusterExternalSecret
+  column:
+    header: STORE
+    path: .spec.externalSecretSpec.secretStoreRef.name

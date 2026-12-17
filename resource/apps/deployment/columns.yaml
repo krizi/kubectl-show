@@ -1,0 +1,67 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: deployment.apps.v1.last-status
+spec:
+  name: last-status
+  resourceRefs:
+    - apiVersion: apps/v1
+      kind: Deployment
+  column:
+    header: LAST-STATUS
+    path: .status.conditions[-1].status
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: deployment.apps.v1.ready
+spec:
+  name: ready
+  resourceRefs:
+    - apiVersion: apps/v1
+      kind: Deployment
+  column:
+    header: READY
+    path: .status.readyReplicas
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: deployment.apps.v1.replicas
+spec:
+  name: replicas
+  resourceRefs:
+    - apiVersion: apps/v1
+      kind: Deployment
+  column:
+    header: REPLICAS
+    path: .status.replicas
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: deployment.apps.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: apps/v1
+      kind: Deployment
+  column:
+    header: STATUS
+    render: |-
+      {{- $s := .Resource.status -}}
+      {{- $progress := condition $s.conditions "Progressing" -}}
+      {{- $failure := condition $s.conditions "ReplicaFailure" -}}
+      {{- $desired := .Resource.spec.replicas -}}{{- if eq $desired nil -}}{{- $desired = 1 -}}{{- end -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if eq $failure.status "True" -}}{{ .Color "error" (or $failure.reason "ReplicaFailure") }}
+      {{- else if eq $progress.status "False" -}}{{ .Color "error" (or $progress.reason "Rollout failed") }}
+      {{- else if .Resource.spec.paused -}}{{ .Color "note" "Paused" }}
+      {{- else if and .Resource.metadata.generation $s.observedGeneration (lt $s.observedGeneration .Resource.metadata.generation) -}}{{ .Color "warning" "Reconciling" }}
+      {{- else if not $s -}}{{ .Color "note" "Not reported" }}
+      {{- else if and (eq $desired 0) (not $s.replicas) -}}{{ .Color "note" "Scaled to zero" }}
+      {{- else if and (ne $s.updatedReplicas nil) (lt $s.updatedReplicas $desired) -}}{{ .Color "warning" "Rolling out" }}
+      {{- else if eq (condition $s.conditions "Available").status "False" -}}{{ .Color "warning" "Unavailable" }}
+      {{- else if or (lt (or $s.readyReplicas 0) $desired) (gt (or $s.replicas 0) $desired) -}}{{ .Color "warning" "Reconciling" }}
+      {{- else -}}{{ .Color "highlight" "Ready" }}
+      {{- end -}}

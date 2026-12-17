@@ -1,0 +1,12 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: listenerset.gateway.networking.k8s.io.v1.gateway
+spec:
+  name: gateway
+  resourceRefs:
+    - apiVersion: gateway.networking.k8s.io/v1
+      kind: ListenerSet
+  column:
+    header: GATEWAY
+    path: .spec.parentRef.name

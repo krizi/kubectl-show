@@ -1,0 +1,27 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Unit
+metadata:
+  name: time
+spec:
+  input: timestamp
+  preferred: absolute
+  absolute: '2006-01-02T15:04:05.999999999Z07:00'
+  types:
+    - id: now
+      range:
+        from: 0
+        to: 60
+      render: jetzt
+    - id: minutes
+      range:
+        from: 60
+        to: 3600
+      render: '{{if .Future}}in{{else}}vor{{end}} {{.Minutes}} min'
+    - id: calendar
+      range:
+        from: 3600
+      render: |-
+        {{- if eq .Days 0 -}}heute um {{.Time.Format "15:04"}}
+        {{- else if eq .Days -1 -}}gestern um {{.Time.Format "15:04"}}
+        {{- else if eq .Days 1 -}}morgen um {{.Time.Format "15:04"}}
+        {{- else -}}{{.Absolute}}{{- end -}}

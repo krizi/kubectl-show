@@ -1,0 +1,17 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: validatingadmissionpolicy.admissionregistration.k8s.io.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: admissionregistration.k8s.io/v1
+      kind: ValidatingAdmissionPolicy
+  column:
+    header: STATUS
+    render: |-
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if .Resource.status.typeChecking.expressionWarnings -}}{{ .Color "warning" "Type checking warnings" }}
+      {{- else if .Resource.status.typeChecking -}}{{ .Color "highlight" "Type checked" }}
+      {{- else -}}{{ .Color "note" "Not reported" }}
+      {{- end -}}

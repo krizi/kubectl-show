@@ -1,0 +1,25 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: env.virtual.v1.source
+spec:
+  name: source
+  resourceRefs:
+    - apiVersion: virtual/v1
+      kind: Env
+  column:
+    header: SOURCE
+    path: .source
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: env.virtual.v1.value
+spec:
+  name: value
+  resourceRefs:
+    - apiVersion: virtual/v1
+      kind: Env
+  column:
+    header: VALUE
+    path: .value

@@ -1,0 +1,105 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: httproute.gateway.networking.k8s.io.v1
+spec:
+  entity:
+    name: HTTPRoute
+    source:
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+    id:
+      - namespace
+      - name
+    versions:
+      - v1beta1
+    associations:
+      - name: parents
+        many-to-many:
+          oneOf:
+            - apiVersion: gateway.networking.k8s.io/v1
+              kind: Gateway
+            - apiVersion: gateway.networking.k8s.io/v1
+              kind: ListenerSet
+            - apiVersion: v1
+              kind: Service
+        join:
+          via: objectRef
+          path: .spec.parentRefs[*]
+          selects:
+            refKey: .sectionName
+            collection: .spec.listeners
+            memberKey: .name
+            forTargets: &listeners
+              - apiVersion: gateway.networking.k8s.io/v1
+                kind: Gateway
+              - apiVersion: gateway.networking.k8s.io/v1
+                kind: ListenerSet
+          requireMembers:
+            - forTargets: *listeners
+              refKey: .port
+              collection: .spec.listeners
+              memberKey: .port
+            - forTargets: &services
+                - apiVersion: v1
+                  kind: Service
+              refKey: .sectionName
+              collection: .spec.ports
+              memberKey: .name
+            - &servicePort
+              forTargets: *services
+              refKey: .port
+              collection: .spec.ports
+              memberKey: .port
+          defaults:
+            groupWhenOmitted: gateway.networking.k8s.io
+            kind: Gateway
+      - name: backends
+        many-to-many:
+          oneOf:
+            - apiVersion: v1
+              kind: Service
+            - apiVersion: gateway.networking.x-k8s.io/v1alpha1
+              kind: XBackend
+        join:
+          via: objectRef
+          path: .spec.rules[*].backendRefs[*]
+          requireMembers:
+            - *servicePort
+          defaults:
+            kind: Service
+      - name: mirror
+        many-to-many:
+          oneOf:
+            - apiVersion: v1
+              kind: Service
+            - apiVersion: gateway.networking.x-k8s.io/v1alpha1
+              kind: XBackend
+        join:
+          via: objectRef
+          path: .spec.rules[*].filters[*].requestMirror.backendRef
+          requireMembers:
+            - *servicePort
+          defaults:
+            kind: Service
+      - name: backend-mirror
+        many-to-many:
+          oneOf:
+            - apiVersion: v1
+              kind: Service
+            - apiVersion: gateway.networking.x-k8s.io/v1alpha1
+              kind: XBackend
+        join:
+          via: objectRef
+          path: .spec.rules[*].backendRefs[*].filters[*].requestMirror.backendRef
+          requireMembers:
+            - *servicePort
+          defaults:
+            kind: Service
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

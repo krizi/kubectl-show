@@ -1,0 +1,29 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: githubaccesstoken.generators.external-secrets.io.v1alpha1
+spec:
+  entity:
+    name: GithubAccessToken
+    source:
+      apiVersion: generators.external-secrets.io/v1alpha1
+      kind: GithubAccessToken
+    id:
+      - namespace
+      - name
+    associations:
+      - name: private-key
+        many-to-one:
+          entity: Secret
+        join:
+          via: objectRef
+          path: .spec.auth.privateKey.secretRef
+          defaults:
+            kind: Secret
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

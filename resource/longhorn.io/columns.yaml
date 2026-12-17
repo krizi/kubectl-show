@@ -1,0 +1,44 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.engine.longhorn.io.v1beta2.node
+spec:
+  name: node
+  resourceRefs:
+    - apiVersion: longhorn.io/v1beta2
+      kind: Engine
+    - apiVersion: longhorn.io/v1beta2
+      kind: Replica
+  column:
+    header: NODE
+    path: .spec.nodeID
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.engine.longhorn.io.v1beta2.state
+spec:
+  name: state
+  resourceRefs:
+    - apiVersion: longhorn.io/v1beta2
+      kind: Engine
+    - apiVersion: longhorn.io/v1beta2
+      kind: Replica
+  column:
+    header: STATE
+    path: .status.currentState
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.engine.longhorn.io.v1beta2.volume
+spec:
+  name: volume
+  resourceRefs:
+    - apiVersion: longhorn.io/v1beta2
+      kind: Engine
+    - apiVersion: longhorn.io/v1beta2
+      kind: Replica
+  column:
+    header: VOLUME
+    path: .spec.volumeName

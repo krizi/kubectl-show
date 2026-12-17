@@ -1,0 +1,12 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: ciliumidentity.cilium.io.v2
+spec:
+  entity:
+    name: CiliumIdentity
+    source:
+      apiVersion: cilium.io/v2
+      kind: CiliumIdentity
+    id:
+      - name

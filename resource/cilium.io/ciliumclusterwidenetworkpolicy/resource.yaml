@@ -1,0 +1,153 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: ciliumclusterwidenetworkpolicy.cilium.io.v2
+spec:
+  entity:
+    name: CiliumClusterwideNetworkPolicy
+    source:
+      apiVersion: cilium.io/v2
+      kind: CiliumClusterwideNetworkPolicy
+    id:
+      - name
+    associations:
+      - name: selected-endpoints
+        many-to-many:
+          entity: Pod
+        join:
+          label: Policy subject
+          via: labelSelector
+          paths:
+            - .spec.endpointSelector
+            - .specs[*].endpointSelector
+          selectorLabels: &endpointLabels
+            stripPrefixes:
+              - 'k8s:'
+              - 'any:'
+            namespaceKeys:
+              - io.kubernetes.pod.namespace
+              - io.cilium.k8s.namespace.labels.kubernetes.io/metadata.name
+            namespaceLabelsPrefix: io.cilium.k8s.namespace.labels.
+            fields:
+              io.cilium.k8s.policy.serviceaccount:
+                path: .spec.serviceAccountName
+                default: default
+            unavailablePrefixes:
+              - io.cilium.k8s.policy.
+          emptyMatchesAll: true
+      - name: peer-endpoints
+        many-to-many:
+          entity: Pod
+        join:
+          label: Rule peer
+          via: labelSelector
+          paths:
+            - .spec.ingress[*].fromEndpoints[*]
+            - .spec.ingressDeny[*].fromEndpoints[*]
+            - .spec.egress[*].toEndpoints[*]
+            - .spec.egressDeny[*].toEndpoints[*]
+            - .specs[*].ingress[*].fromEndpoints[*]
+            - .specs[*].ingressDeny[*].fromEndpoints[*]
+            - .specs[*].egress[*].toEndpoints[*]
+            - .specs[*].egressDeny[*].toEndpoints[*]
+          selectorLabels:
+            <<: *endpointLabels
+            scope: selector
+          emptyMatchesAll: true
+      - name: ingress-listeners
+        many-to-many:
+          entity: CiliumNode
+        join:
+          label: Ingress listener
+          via: labelSelector
+          explicitOnly: true
+          paths:
+            - .spec.ingress[*].fromEntities[*]
+            - .spec.ingressDeny[*].fromEntities[*]
+            - .spec.egress[*].toEntities[*]
+            - .spec.egressDeny[*].toEntities[*]
+            - .specs[*].ingress[*].fromEntities[*]
+            - .specs[*].ingressDeny[*].fromEntities[*]
+            - .specs[*].egress[*].toEntities[*]
+            - .specs[*].egressDeny[*].toEntities[*]
+          selectorLabels:
+            scope: cluster
+            byValue:
+              ingress: listener-address
+            fields:
+              listener-address:
+                paths:
+                  - .spec.ingress.ipv4
+                  - .spec.ingress.ipv6
+      - name: nodes
+        many-to-many:
+          entity: Node
+        join:
+          label: Node selector
+          via: labelSelector
+          paths:
+            - .spec.nodeSelector
+            - .spec.ingress[*].fromNodes[*]
+            - .spec.ingressDeny[*].fromNodes[*]
+            - .spec.egress[*].toNodes[*]
+            - .spec.egressDeny[*].toNodes[*]
+            - .specs[*].nodeSelector
+            - .specs[*].ingress[*].fromNodes[*]
+            - .specs[*].ingressDeny[*].fromNodes[*]
+            - .specs[*].egress[*].toNodes[*]
+            - .specs[*].egressDeny[*].toNodes[*]
+          selectorLabels:
+            <<: &clusterLabels
+              stripPrefixes:
+                - 'k8s:'
+                - 'any:'
+              scope: cluster
+            unavailablePrefixes:
+              - io.cilium.k8s.policy.
+          emptyMatchesAll: true
+      - name: services
+        many-to-many:
+          entity: Service
+        join:
+          label: Service selector
+          via: labelSelector
+          paths:
+            - .spec.egress[*].toServices[*].k8sServiceSelector.selector
+            - .spec.egressDeny[*].toServices[*].k8sServiceSelector.selector
+            - .specs[*].egress[*].toServices[*].k8sServiceSelector.selector
+            - .specs[*].egressDeny[*].toServices[*].k8sServiceSelector.selector
+          selectorLabels:
+            <<: *clusterLabels
+            namespaceField: .namespace
+          emptyMatchesAll: true
+      - name: selected-cidr-groups
+        many-to-many:
+          entity: CiliumCIDRGroup
+        join:
+          label: CIDR group selector
+          via: labelSelector
+          paths:
+            - .spec.ingress[*].fromCIDRSet[*].cidrGroupSelector
+            - .spec.ingressDeny[*].fromCIDRSet[*].cidrGroupSelector
+            - .spec.egress[*].toCIDRSet[*].cidrGroupSelector
+            - .spec.egressDeny[*].toCIDRSet[*].cidrGroupSelector
+            - .specs[*].ingress[*].fromCIDRSet[*].cidrGroupSelector
+            - .specs[*].ingressDeny[*].fromCIDRSet[*].cidrGroupSelector
+            - .specs[*].egress[*].toCIDRSet[*].cidrGroupSelector
+            - .specs[*].egressDeny[*].toCIDRSet[*].cidrGroupSelector
+          selectorLabels: *clusterLabels
+          emptyMatchesAll: true
+      - name: cidr-groups
+        many-to-many:
+          entity: CiliumCIDRGroup
+        join:
+          via: nameRef
+          paths:
+            - .spec.ingress[*].fromCIDRSet[*].cidrGroupRef
+            - .spec.ingressDeny[*].fromCIDRSet[*].cidrGroupRef
+            - .spec.egress[*].toCIDRSet[*].cidrGroupRef
+            - .spec.egressDeny[*].toCIDRSet[*].cidrGroupRef
+            - .specs[*].ingress[*].fromCIDRSet[*].cidrGroupRef
+            - .specs[*].ingressDeny[*].fromCIDRSet[*].cidrGroupRef
+            - .specs[*].egress[*].toCIDRSet[*].cidrGroupRef
+            - .specs[*].egressDeny[*].toCIDRSet[*].cidrGroupRef

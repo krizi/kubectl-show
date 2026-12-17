@@ -1,0 +1,35 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: ciliumbgpclusterconfig.cilium.io.v2
+spec:
+  entity:
+    name: CiliumBGPClusterConfig
+    source:
+      apiVersion: cilium.io/v2
+      kind: CiliumBGPClusterConfig
+    id:
+      - name
+    versions:
+      - v2alpha1
+    associations:
+      - name: peer-configs
+        many-to-many:
+          entity: CiliumBGPPeerConfig
+        join:
+          via: nameRef
+          path: .spec.bgpInstances[*].peers[*].peerConfigRef.name
+      - name: nodes
+        many-to-many:
+          entity: Node
+        join:
+          via: labelSelector
+          path: .spec.nodeSelector
+          emptyMatchesAll: true
+          matchAllWhenEmpty:
+            - .spec.nodeSelector
+      - name: node-configs
+        one-to-many:
+          entity: CiliumBGPNodeConfig
+        join:
+          via: controllerOwner

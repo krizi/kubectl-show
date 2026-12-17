@@ -1,0 +1,20 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: endpoints.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: v1
+      kind: Endpoints
+  column:
+    header: STATUS
+    render: |-
+      {{- $ready := false -}}{{- $waiting := false -}}
+      {{- range .Resource.subsets -}}{{- if .addresses -}}{{- $ready = true -}}{{- end -}}{{- if .notReadyAddresses -}}{{- $waiting = true -}}{{- end -}}{{- end -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if and $ready $waiting -}}{{ .Color "warning" "Partially ready" }}
+      {{- else if $ready -}}{{ .Color "highlight" "Ready" }}
+      {{- else if $waiting -}}{{ .Color "warning" "NotReady" }}
+      {{- else -}}{{ .Color "note" "No endpoints" }}
+      {{- end -}}

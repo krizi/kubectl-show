@@ -1,0 +1,65 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: alertmanager.monitoring.coreos.com.v1
+spec:
+  entity:
+    name: Alertmanager
+    source:
+      apiVersion: monitoring.coreos.com/v1
+      kind: Alertmanager
+    id:
+      - namespace
+      - name
+    associations:
+      - name: service-account
+        many-to-one:
+          entity: ServiceAccount
+        join:
+          via: nameRef
+          path: .spec.serviceAccountName
+      - name: mounted-secrets
+        many-to-many:
+          entity: Secret
+        join:
+          via: nameRef
+          path: .spec.secrets[*]
+      - name: mounted-configmaps
+        many-to-many:
+          entity: ConfigMap
+        join:
+          via: nameRef
+          path: .spec.configMaps[*]
+      - name: config-secret
+        many-to-one:
+          entity: Secret
+        join:
+          via: nameRef
+          path: .spec.configSecret
+      - name: alertmanager-configuration
+        many-to-one:
+          entity: AlertmanagerConfig
+        join:
+          via: nameRef
+          path: .spec.alertmanagerConfiguration.name
+      - name: alertmanager-config-selector
+        many-to-many:
+          entity: AlertmanagerConfig
+        join:
+          via: labelSelector
+          path: .spec.alertmanagerConfigSelector
+          emptyMatchesAll: true
+          namespaces:
+            selector: .spec.alertmanagerConfigNamespaceSelector
+      - name: statefulsets
+        one-to-many:
+          entity: StatefulSet
+        join:
+          via: controllerOwner
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

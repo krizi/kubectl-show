@@ -1,0 +1,33 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: persistentvolume.v1.capacity
+spec:
+  name: capacity
+  resourceRefs:
+    - apiVersion: v1
+      kind: PersistentVolume
+  column:
+    header: CAPACITY
+    paths:
+      - .spec.capacity.storage
+    type: bytes
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: persistentvolume.v1.storage-usage
+spec:
+  name: storage-usage
+  resourceRefs:
+    - apiVersion: v1
+      kind: PersistentVolume
+  column:
+    header: STORAGE-USAGE
+    target: prometheus
+    query:
+      relations:
+        - claim
+      promql: >-
+        {{with .Relations.claim}}{{with index . 0}} max(kubelet_volume_stats_used_bytes{namespace={{.metadata.namespace}},persistentvolumeclaim={{.metadata.name}}}) {{end}}{{end}}
+    type: bytes

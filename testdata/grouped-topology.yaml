@@ -1,0 +1,151 @@
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: networking.k8s.io/v1
+    kind: Ingress
+    metadata:
+      name: shop
+      namespace: demo
+      uid: ingress-shop
+    spec:
+      rules:
+        - http:
+            paths:
+              - path: /
+                pathType: Prefix
+                backend:
+                  service:
+                    name: storefront
+                    port:
+                      number: 80
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: storefront
+      namespace: demo
+      uid: service-shop
+    spec:
+      selector:
+        app: shop
+      ports:
+        - port: 80
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: external
+      namespace: demo
+      uid: service-external
+    spec:
+      externalName: example.test
+      type: ExternalName
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: green
+      namespace: demo
+      uid: pod-green
+      labels:
+        app: shop
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: worker
+      namespace: demo
+      uid: pod-worker
+      labels:
+        app: worker
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: elsewhere
+      namespace: west
+      uid: pod-west
+      labels:
+        app: shop
+  - apiVersion: v1
+    kind: PersistentVolume
+    metadata:
+      name: west-volume
+      uid: pv-west
+    spec:
+      claimRef:
+        apiVersion: v1
+        kind: PersistentVolumeClaim
+        namespace: west
+        name: data
+        uid: pvc-west
+  - apiVersion: v1
+    kind: PersistentVolume
+    metadata:
+      name: demo-volume
+      uid: pv-demo
+    spec:
+      claimRef:
+        apiVersion: v1
+        kind: PersistentVolumeClaim
+        namespace: demo
+        name: data
+        uid: pvc-demo
+  - apiVersion: v1
+    kind: PersistentVolume
+    metadata:
+      name: old-volume
+      uid: pv-old
+    spec:
+      claimRef:
+        apiVersion: v1
+        kind: PersistentVolumeClaim
+        namespace: west
+        name: data
+        uid: replaced
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: data
+      namespace: demo
+      uid: pvc-demo
+      labels:
+        site: primary-site
+    spec:
+      volumeName: demo-volume
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: data
+      namespace: west
+      uid: pvc-west
+      labels:
+        site: western-site
+    spec:
+      volumeName: west-volume
+  - apiVersion: rbac.authorization.k8s.io/v1
+    kind: Role
+    metadata:
+      name: reader
+      namespace: demo
+      uid: role-local
+  - apiVersion: rbac.authorization.k8s.io/v1
+    kind: ClusterRole
+    metadata:
+      name: reader
+      uid: role-cluster
+  - apiVersion: rbac.authorization.k8s.io/v1
+    kind: RoleBinding
+    metadata:
+      name: local-read
+      namespace: demo
+      uid: rb-local
+    roleRef:
+      apiGroup: rbac.authorization.k8s.io
+      kind: Role
+      name: reader
+  - apiVersion: rbac.authorization.k8s.io/v1
+    kind: RoleBinding
+    metadata:
+      name: cluster-read
+      namespace: demo
+      uid: rb-cluster
+    roleRef:
+      apiGroup: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: reader

@@ -1,0 +1,74 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: flow.logging.banzaicloud.io.v1beta1
+spec:
+  entity:
+    name: Flow
+    source:
+      apiVersion: logging.banzaicloud.io/v1beta1
+      kind: Flow
+    id:
+      - namespace
+      - name
+    versions:
+      - v1alpha1
+    associations:
+      - name: source-pods
+        many-to-many:
+          entity: Pod
+        join:
+          label: Log source
+          via: orderedSelector
+          explicitOnly: true
+          path: .spec.match
+          rules:
+            scope: source
+            fallbackLabels: .spec.selectors
+            enabledWhen: '{{if eq .Resource.spec.includeLabelInRouter nil}}{{not .Resource.spec.flowLabel}}{{else}}{{.Resource.spec.includeLabelInRouter}}{{end}}'
+            labels: labels
+            # The Fluentd generator forwards namespace_labels only for ClusterFlow.
+            ignore:
+              - namespace_labels
+            fields:
+              hosts:
+                path: .spec.nodeName
+            members:
+              key: container_names
+              scope: container
+              path: .name
+      - name: local-outputs
+        many-to-many:
+          entity: Output
+        join:
+          label: Local output ref
+          via: fieldMatch
+          match:
+            - source: '.spec.localOutputRefs[*]'
+              target: .metadata.name
+            - source: .spec.loggingRef
+              target: .spec.loggingRef
+              default: ''
+      - name: global-outputs
+        many-to-many:
+          entity: ClusterOutput
+        join:
+          label: Global output ref
+          via: fieldMatch
+          match:
+            - source: '.spec.globalOutputRefs[*]'
+              target: .metadata.name
+          within:
+            resource:
+              apiVersion: logging.banzaicloud.io/v1beta1
+              kind: Logging
+            sources: flows
+            targets: cluster-outputs
+            firstBy: .metadata.name
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

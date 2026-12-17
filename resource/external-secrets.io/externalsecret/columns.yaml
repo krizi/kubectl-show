@@ -1,0 +1,39 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: externalsecret.external-secrets.io.v1.interval
+spec:
+  name: interval
+  resourceRefs:
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+  column:
+    header: INTERVAL
+    path: .spec.refreshInterval
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: externalsecret.external-secrets.io.v1.last-sync
+spec:
+  name: last-sync
+  resourceRefs:
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+  column:
+    header: LAST-SYNC
+    path: .status.refreshTime
+    type: time
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: externalsecret.external-secrets.io.v1.store
+spec:
+  name: store
+  resourceRefs:
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+  column:
+    header: STORE
+    path: .spec.secretStoreRef.name

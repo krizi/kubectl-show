@@ -1,0 +1,31 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: xbackendtrafficpolicy.gateway.networking.x-k8s.io.v1alpha1
+spec:
+  entity:
+    name: XBackendTrafficPolicy
+    source:
+      apiVersion: gateway.networking.x-k8s.io/v1alpha1
+      kind: XBackendTrafficPolicy
+    id:
+      - namespace
+      - name
+    associations:
+      - name: backends
+        many-to-many:
+          oneOf:
+            - apiVersion: v1
+              kind: Service
+            - apiVersion: gateway.networking.x-k8s.io/v1alpha1
+              kind: XBackend
+        join:
+          via: objectRef
+          path: .spec.targetRefs[*]
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

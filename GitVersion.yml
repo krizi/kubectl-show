@@ -1,0 +1,4 @@
+workflow: TrunkBased/preview1
+calculation:
+  # Every successful master push gets a release, including documentation changes.
+  no-bump-message: '(?!)'

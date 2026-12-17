@@ -1,0 +1,47 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: certificate.cert-manager.io.v1.cn
+spec:
+  name: cn
+  resourceRefs:
+    - apiVersion: cert-manager.io/v1
+      kind: Certificate
+  column:
+    header: CN
+    path: .spec.commonName
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: certificate.cert-manager.io.v1.issuer
+spec:
+  name: issuer
+  resourceRefs:
+    - apiVersion: cert-manager.io/v1
+      kind: Certificate
+  column:
+    header: ISSUER
+    relation: issuer
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: certificate.cert-manager.io.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: cert-manager.io/v1
+      kind: Certificate
+  column:
+    header: STATUS
+    render: |-
+      {{- $ready := condition .Resource.status.conditions "Ready" -}}
+      {{- $issuing := condition .Resource.status.conditions "Issuing" -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if and .Resource.status.lastFailureTime (ne $issuing.status "True") -}}{{ .Color "error" (or $issuing.reason "Issuance failed") }}
+      {{- else if and (eq $ready.status "True") (eq $issuing.status "True") -}}{{ .Color "note" "Renewing" }}
+      {{- else if eq $ready.status "True" -}}{{ .Color "highlight" "Ready" }}
+      {{- else if eq $issuing.status "True" -}}{{ .Color "warning" "Issuing" }}
+      {{- else if eq $ready.status "False" -}}{{ .Color "error" (or $ready.reason "NotReady") }}
+      {{- else -}}{{ .Color "note" "Not reported" }}{{- end -}}

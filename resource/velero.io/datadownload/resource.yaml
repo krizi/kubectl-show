@@ -1,0 +1,42 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: datadownload.velero.io.v2alpha1
+spec:
+  entity:
+    name: DataDownload
+    source:
+      apiVersion: velero.io/v2alpha1
+      kind: DataDownload
+    id:
+      - namespace
+      - name
+    associations:
+      - name: storage
+        many-to-one:
+          entity: BackupStorageLocation
+        join:
+          via: nameRef
+          path: .spec.backupStorageLocation
+      - name: target-claim
+        many-to-many:
+          entity: PersistentVolumeClaim
+        join:
+          via: nameRef
+          bind:
+            path: .spec.targetVolume.pvc
+            name: '@'
+            namespaceFallback: .spec.targetVolume.namespace
+      - name: worker-node
+        many-to-one:
+          entity: Node
+        join:
+          via: nameRef
+          path: .status.node
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

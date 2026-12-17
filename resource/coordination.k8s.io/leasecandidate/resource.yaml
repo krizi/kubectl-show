@@ -1,0 +1,29 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: leasecandidate.coordination.k8s.io.v1beta1
+spec:
+  entity:
+    name: LeaseCandidate
+    source:
+      apiVersion: coordination.k8s.io/v1beta1
+      kind: LeaseCandidate
+    id:
+      - namespace
+      - name
+    versions:
+      - v1alpha2
+    associations:
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true
+      - name: lease
+        many-to-one:
+          entity: Lease
+        join:
+          via: nameRef
+          path: .spec.leaseName

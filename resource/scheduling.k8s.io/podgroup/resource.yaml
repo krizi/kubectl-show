@@ -1,0 +1,55 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: podgroup.scheduling.k8s.io.v1beta1
+spec:
+  entity:
+    name: PodGroup
+    source:
+      apiVersion: scheduling.k8s.io/v1beta1
+      kind: PodGroup
+    id:
+      - namespace
+      - name
+    versions:
+      - v1alpha3
+    associations:
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true
+      - name: workload
+        many-to-one:
+          entity: Workload
+        join:
+          via: nameRef
+          path: .spec.workloadRef.workloadName
+      - name: parent-composite-group
+        many-to-one:
+          entity: CompositePodGroup
+        join:
+          via: nameRef
+          path: .spec.parentCompositePodGroupName
+      - name: priority-class
+        many-to-one:
+          entity: PriorityClass
+        join:
+          via: nameRef
+          path: .spec.priorityClassName
+      - name: resource-claims
+        many-to-many:
+          entity: ResourceClaim
+        join:
+          via: nameRef
+          paths:
+            - '.spec.resourceClaims[*].resourceClaimName'
+            - '.status.resourceClaimStatuses[*].resourceClaimName'
+      - name: claim-templates
+        many-to-many:
+          entity: ResourceClaimTemplate
+        join:
+          via: nameRef
+          path: '.spec.resourceClaims[*].resourceClaimTemplateName'

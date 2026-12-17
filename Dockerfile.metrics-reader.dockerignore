@@ -1,0 +1,11 @@
+**
+!go.mod
+!go.sum
+!internal
+!internal/metrics
+!internal/metrics/prometheus
+!internal/metrics/prometheus/*.go
+!cmd
+!cmd/metrics-reader
+!cmd/metrics-reader/*.go
+**/*_test.go

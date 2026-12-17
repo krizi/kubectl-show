@@ -1,0 +1,12 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: prometheusrule.monitoring.coreos.com.v1.groups
+spec:
+  name: groups
+  resourceRefs:
+    - apiVersion: monitoring.coreos.com/v1
+      kind: PrometheusRule
+  column:
+    header: GROUPS
+    render: '{{range $i, $item := .Resource.spec.groups}}{{if $i}}, {{end}}{{with $item.name}}{{.}}{{else}}<none>{{end}}{{else}}<none>{{end}}'

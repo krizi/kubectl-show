@@ -1,0 +1,115 @@
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: cilium.io/v2
+    kind: CiliumNetworkPolicy
+    metadata:
+      namespace: shop
+      name: web
+    spec:
+      endpointSelector:
+        matchLabels:
+          app: web
+      ingress:
+        - fromEntities:
+            - ingress
+            - host
+            - remote-node
+          toPorts:
+            - ports:
+                - port: '8080'
+                  protocol: TCP
+        - fromEndpoints:
+            - matchLabels:
+                app: frontend
+        - fromEntities:
+            - none
+      ingressDeny:
+        - fromNodes:
+            - matchLabels:
+                zone: edge
+  - apiVersion: cilium.io/v2
+    kind: CiliumClusterwideNetworkPolicy
+    metadata:
+      name: edges
+    specs:
+      - endpointSelector:
+          matchLabels:
+            app: web
+        ingressDeny:
+          - fromEntities:
+              - ingress
+      - nodeSelector:
+          matchLabels:
+            zone: edge
+        egress:
+          - toEntities:
+              - host
+              - ingress
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      namespace: shop
+      name: web-0
+      labels:
+        app: web
+    spec:
+      nodeName: worker-a
+      containers:
+        - name: app
+          image: example/web
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      namespace: shop
+      name: frontend-0
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: app
+          image: example/frontend
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      namespace: other
+      name: other-frontend
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: app
+          image: example/frontend
+  - apiVersion: v1
+    kind: Endpoints
+    metadata:
+      namespace: shop
+      name: unrelated
+  - apiVersion: v1
+    kind: Node
+    metadata:
+      name: worker-a
+      labels:
+        zone: edge
+  - apiVersion: cilium.io/v2
+    kind: CiliumNode
+    metadata:
+      name: worker-a
+    spec:
+      ingress:
+        ipv4: 192.0.2.10
+        ipv6: '2001:db8::10'
+  - apiVersion: cilium.io/v2
+    kind: CiliumNode
+    metadata:
+      name: worker-b
+    spec:
+      ingress:
+        ipv6: '2001:db8::11'
+  - apiVersion: cilium.io/v2
+    kind: CiliumNode
+    metadata:
+      name: worker-c
+    spec:
+      ingress:
+        ipv4: ''

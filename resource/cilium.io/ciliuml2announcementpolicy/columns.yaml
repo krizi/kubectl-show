@@ -1,0 +1,25 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: ciliuml2announcementpolicy.cilium.io.v2alpha1.external-ips
+spec:
+  name: external-ips
+  resourceRefs:
+    - apiVersion: cilium.io/v2alpha1
+      kind: CiliumL2AnnouncementPolicy
+  column:
+    header: EXTERNAL-IPS
+    path: .spec.externalIPs
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: ciliuml2announcementpolicy.cilium.io.v2alpha1.load-balancer-ips
+spec:
+  name: load-balancer-ips
+  resourceRefs:
+    - apiVersion: cilium.io/v2alpha1
+      kind: CiliumL2AnnouncementPolicy
+  column:
+    header: LOAD-BALANCER-IPS
+    path: .spec.loadBalancerIPs

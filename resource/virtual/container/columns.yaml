@@ -1,0 +1,91 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: container.virtual.v1.cpu-req
+spec:
+  name: cpu-req
+  resourceRefs:
+    - apiVersion: virtual/v1
+      kind: Container
+  column:
+    header: CPU-REQ
+    path: .resources.requests.cpu
+    type: cpu
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: container.virtual.v1.image
+spec:
+  name: image
+  resourceRefs:
+    - apiVersion: virtual/v1
+      kind: Container
+  column:
+    header: IMAGE
+    path: .image
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: container.virtual.v1.memory-req
+spec:
+  name: memory-req
+  resourceRefs:
+    - apiVersion: virtual/v1
+      kind: Container
+  column:
+    header: MEMORY-REQ
+    path: .resources.requests.memory
+    type: bytes
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: container.virtual.v1.ready
+spec:
+  name: ready
+  resourceRefs:
+    - apiVersion: virtual/v1
+      kind: Container
+  column:
+    header: READY
+    path: .status.ready
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: container.virtual.v1.restarts
+spec:
+  name: restarts
+  resourceRefs:
+    - apiVersion: virtual/v1
+      kind: Container
+  column:
+    header: RESTARTS
+    path: .status.restartCount
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: container.virtual.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: virtual/v1
+      kind: Container
+  column:
+    header: STATUS
+    render: |-
+      {{- $s := .Resource.status -}}
+      {{- if not $s -}}{{ .Color "note" "Not reported" }}
+      {{- else if $s.state.terminated -}}
+        {{- if $s.state.terminated.exitCode -}}{{ .Color "error" (or $s.state.terminated.reason "Failed") }}
+        {{- else -}}{{ .Color "highlight" (or $s.state.terminated.reason "Completed") }}{{- end -}}
+      {{- else if $s.state.waiting -}}
+        {{- $reason := or $s.state.waiting.reason "Waiting" -}}
+        {{- if eq $reason "CrashLoopBackOff" "ErrImagePull" "ImagePullBackOff" "CreateContainerConfigError" "CreateContainerError" "RunContainerError" "InvalidImageName" -}}{{ .Color "error" $reason }}
+        {{- else -}}{{ .Color "warning" $reason }}{{- end -}}
+      {{- else if $s.ready -}}{{ .Color "highlight" "Ready" }}
+      {{- else -}}{{ .Color "warning" "NotReady" }}
+      {{- end -}}

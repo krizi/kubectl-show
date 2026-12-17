@@ -1,0 +1,122 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: externalsecret.external-secrets.io.v1
+spec:
+  entity:
+    name: ExternalSecret
+    source:
+      apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+    id:
+      - namespace
+      - name
+    properties:
+      targetName:
+        type: string
+        path: .spec.target.name
+      creationPolicy:
+        type: string
+        path: .spec.target.creationPolicy
+      refreshInterval:
+        type: string
+        path: .spec.refreshInterval
+    versions:
+      - v1beta1
+    associations:
+      - name: target-secret
+        many-to-one:
+          entity: Secret
+        produces:
+          when:
+            path: .spec.target.creationPolicy
+            default: Owner
+            in:
+              - Owner
+              - Orphan
+              - CreateOrMerge
+          mergeWhen: '{{ or (eq .Resource.spec.target.creationPolicy "Merge") (eq .Resource.spec.target.creationPolicy "CreateOrMerge") }}'
+          immutableKeys: '{{ if .Resource.spec.target.immutable }}true{{ end }}'
+          skipWhen: '{{ eq .Resource.spec.target.creationPolicy "None" }}'
+          keys: |
+            {{ $s := .Resource.spec }}{{ $t := $s.target.template }}
+            {{ if or (not $t) (eq $t.mergePolicy "Merge") (and (not $t.data) (not $t.templateFrom)) }}
+            {{ range $s.data }}{{ println .secretKey }}{{ end }}{{ end }}
+            {{ range $key, $_ := $t.data }}{{ println $key }}{{ end }}
+          openKeys: '{{ $s := .Resource.spec }}{{ $t := $s.target.template }}{{ if or $t.templateFrom (and $s.dataFrom (or (not $t.data) (eq $t.mergePolicy "Merge"))) }}true{{ end }}'
+        join:
+          via: nameRef
+          nameTemplate: '{{ if or (not .Resource.spec.target.manifest) (and (eq .Resource.spec.target.manifest.apiVersion "v1") (eq .Resource.spec.target.manifest.kind "Secret")) }}{{ or .Resource.spec.target.name .Resource.metadata.name }}{{ end }}'
+          nameFormat: dns-subdomain
+      - name: store
+        many-to-one:
+          oneOf:
+            - apiVersion: external-secrets.io/v1
+              kind: SecretStore
+            - apiVersion: external-secrets.io/v1
+              kind: ClusterSecretStore
+        join:
+          via: objectRef
+          path: .spec.secretStoreRef
+          defaults:
+            group: external-secrets.io
+            kind: SecretStore
+      - name: data-store
+        many-to-many:
+          oneOf:
+            - apiVersion: external-secrets.io/v1
+              kind: SecretStore
+            - apiVersion: external-secrets.io/v1
+              kind: ClusterSecretStore
+        join:
+          via: objectRef
+          path: .spec.data[*].sourceRef.storeRef
+          defaults:
+            group: external-secrets.io
+            kind: SecretStore
+      - name: bulk-store
+        many-to-many:
+          oneOf:
+            - apiVersion: external-secrets.io/v1
+              kind: SecretStore
+            - apiVersion: external-secrets.io/v1
+              kind: ClusterSecretStore
+        join:
+          via: objectRef
+          path: .spec.dataFrom[*].sourceRef.storeRef
+          defaults:
+            group: external-secrets.io
+            kind: SecretStore
+      - name: data-generator
+        many-to-many:
+          any: true
+        join:
+          via: objectRef
+          path: .spec.data[*].sourceRef.generatorRef
+          explicitOnly: true
+      - name: bulk-generator
+        many-to-many:
+          any: true
+        join:
+          via: objectRef
+          path: .spec.dataFrom[*].sourceRef.generatorRef
+          explicitOnly: true
+      - name: template-configmaps
+        many-to-many:
+          entity: ConfigMap
+        join:
+          via: nameRef
+          path: .spec.target.template.templateFrom[*].configMap.name
+      - name: template-secrets
+        many-to-many:
+          entity: Secret
+        join:
+          via: nameRef
+          path: .spec.target.template.templateFrom[*].secret.name
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

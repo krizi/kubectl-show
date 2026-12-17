@@ -1,0 +1,36 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: ClientConfig
+metadata:
+  name: default
+spec:
+  catalog:
+    # Add local catalog directories here, relative to the profile's catalog root.
+    paths: []
+
+  # Unit manifests supply the display ranges. Uncomment to show every byte value in MiB.
+  # units:
+  #   bytes:
+  #     - from: 0
+  #       unit: MiB
+  #       decimals: 2
+
+  table:
+    noHeaders: false
+    showKind: false
+
+  # The time unit supplies the default mode, absolute layout and relative templates.
+  # time:
+  #   preferred: relative
+  #   absolute: '02.01.2006 15:04 MST'
+  #   relative: '{{if eq .Days 0}}{{.Time.Format "15:04"}}{{else}}{{.Absolute}}{{end}}'
+
+  colors:
+    error: red
+    fatal: bright-red
+    warning: yellow
+    highlight: green
+    note: cyan
+    # Add custom categories here, for example rollout: '#739dea'.
+
+  relations:
+    discover: false

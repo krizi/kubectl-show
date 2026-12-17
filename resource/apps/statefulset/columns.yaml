@@ -1,0 +1,24 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: statefulset.apps.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: apps/v1
+      kind: StatefulSet
+  column:
+    header: STATUS
+    render: |-
+      {{- $s := .Resource.status -}}
+      {{- $desired := .Resource.spec.replicas -}}{{- if eq $desired nil -}}{{- $desired = 1 -}}{{- end -}}
+      {{- $failure := condition $s.conditions "ReplicaFailure" -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if eq $failure.status "True" -}}{{ .Color "error" (or $failure.reason "ReplicaFailure") }}
+      {{- else if not $s -}}{{ .Color "note" "Not reported" }}
+      {{- else if and .Resource.metadata.generation $s.observedGeneration (lt $s.observedGeneration .Resource.metadata.generation) -}}{{ .Color "warning" "Reconciling" }}
+      {{- else if and (eq $desired 0) (not $s.replicas) -}}{{ .Color "note" "Scaled to zero" }}
+      {{- else if or (lt (or $s.readyReplicas 0) $desired) (gt (or $s.replicas 0) $desired) -}}{{ .Color "warning" "Reconciling" }}
+      {{- else if and (ne .Resource.spec.updateStrategy.type "OnDelete") (not .Resource.spec.updateStrategy.rollingUpdate.partition) $s.currentRevision $s.updateRevision (ne $s.currentRevision $s.updateRevision) -}}{{ .Color "warning" "Rolling out" }}
+      {{- else -}}{{ .Color "highlight" "Ready" }}
+      {{- end -}}

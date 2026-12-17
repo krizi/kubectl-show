@@ -1,0 +1,51 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: replica.longhorn.io.v1beta2
+spec:
+  entity:
+    name: Replica
+    source:
+      apiVersion: longhorn.io/v1beta2
+      kind: Replica
+    id:
+      - namespace
+      - name
+    associations:
+      - name: volume
+        many-to-one:
+          entity: Volume
+        join:
+          via: nameRef
+          path: .spec.volumeName
+      - name: backing-image
+        many-to-one:
+          entity: BackingImage
+        join:
+          via: nameRef
+          path: .spec.backingImage
+      - name: engine
+        many-to-one:
+          entity: Engine
+        join:
+          via: nameRef
+          path: .spec.engineName
+      - name: instance-manager
+        many-to-one:
+          entity: InstanceManager
+        join:
+          via: nameRef
+          path: .status.instanceManagerName
+      - name: node
+        many-to-one:
+          entity: LonghornNode
+        join:
+          via: nameRef
+          path: .spec.nodeID
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

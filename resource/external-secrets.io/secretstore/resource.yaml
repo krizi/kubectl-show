@@ -1,0 +1,71 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: secretstore.external-secrets.io.v1
+spec:
+  entity:
+    name: SecretStore
+    source:
+      apiVersion: external-secrets.io/v1
+      kind: SecretStore
+    id:
+      - namespace
+      - name
+    versions:
+      - v1beta1
+    associations:
+      - name: vault-token
+        many-to-one:
+          entity: Secret
+        join:
+          via: objectRef
+          path: .spec.provider.vault.auth.tokenSecretRef
+          defaults:
+            kind: Secret
+      - name: kubernetes-token
+        many-to-one:
+          entity: Secret
+        join:
+          via: objectRef
+          path: .spec.provider.kubernetes.auth.token.bearerToken
+          defaults:
+            kind: Secret
+      - name: vault-service-account
+        many-to-one:
+          entity: ServiceAccount
+        join:
+          via: objectRef
+          path: .spec.provider.vault.auth.kubernetes.serviceAccountRef
+          defaults:
+            kind: ServiceAccount
+      - name: aws-access-key
+        many-to-one:
+          entity: Secret
+        join:
+          via: objectRef
+          path: .spec.provider.aws.auth.secretRef.accessKeyIDSecretRef
+          defaults:
+            kind: Secret
+      - name: aws-secret-key
+        many-to-one:
+          entity: Secret
+        join:
+          via: objectRef
+          path: .spec.provider.aws.auth.secretRef.secretAccessKeySecretRef
+          defaults:
+            kind: Secret
+      - name: aws-service-account
+        many-to-one:
+          entity: ServiceAccount
+        join:
+          via: objectRef
+          path: .spec.provider.aws.auth.jwt.serviceAccountRef
+          defaults:
+            kind: ServiceAccount
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

@@ -1,0 +1,44 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: bgppeer.metallb.io.v1beta2
+spec:
+  entity:
+    name: BGPPeer
+    source:
+      apiVersion: metallb.io/v1beta2
+      kind: BGPPeer
+    id:
+      - namespace
+      - name
+    versions:
+      - v1beta1
+    associations:
+      - name: bfd-profile
+        many-to-one:
+          entity: BFDProfile
+        join:
+          via: nameRef
+          path: .spec.bfdProfile
+      - name: authentication-secret
+        many-to-one:
+          entity: Secret
+        join:
+          sourceVersions:
+            - v1beta2
+          via: nameRef
+          path: .spec.passwordSecret.name
+      - name: nodes
+        many-to-many:
+          entity: Node
+        join:
+          via: labelSelector
+          path: .spec.nodeSelectors[*]
+          emptyMatchesAll: true
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

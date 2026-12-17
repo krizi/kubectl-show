@@ -1,0 +1,20 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: endpointslice.discovery.k8s.io.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: discovery.k8s.io/v1
+      kind: EndpointSlice
+  column:
+    header: STATUS
+    render: |-
+      {{- $ready := false -}}{{- $waiting := false -}}
+      {{- range .Resource.endpoints -}}{{- if eq .conditions.ready false -}}{{- $waiting = true -}}{{- else -}}{{- $ready = true -}}{{- end -}}{{- end -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if and $ready $waiting -}}{{ .Color "warning" "Partially ready" }}
+      {{- else if $ready -}}{{ .Color "highlight" "Ready" }}
+      {{- else if $waiting -}}{{ .Color "warning" "NotReady" }}
+      {{- else -}}{{ .Color "note" "No endpoints" }}
+      {{- end -}}

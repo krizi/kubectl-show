@@ -1,0 +1,18 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: cronjob.batch.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: batch/v1
+      kind: CronJob
+  column:
+    header: STATUS
+    render: |-
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if .Resource.spec.suspend -}}{{ .Color "note" "Suspended" }}
+      {{- else if .Resource.status.active -}}{{ .Color "highlight" "Active" }}
+      {{- else if .Resource.status.lastScheduleTime -}}{{ .Color "note" "Scheduled" }}
+      {{- else -}}{{ .Color "note" "Awaiting schedule" }}
+      {{- end -}}

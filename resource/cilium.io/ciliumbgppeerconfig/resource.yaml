@@ -1,0 +1,22 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: ciliumbgppeerconfig.cilium.io.v2
+spec:
+  entity:
+    name: CiliumBGPPeerConfig
+    source:
+      apiVersion: cilium.io/v2
+      kind: CiliumBGPPeerConfig
+    id:
+      - name
+    versions:
+      - v2alpha1
+    associations:
+      - name: advertisements
+        many-to-many:
+          entity: CiliumBGPAdvertisement
+        join:
+          via: labelSelector
+          path: .spec.families[*].advertisements
+          emptyMatchesAll: true

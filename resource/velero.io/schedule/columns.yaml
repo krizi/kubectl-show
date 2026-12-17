@@ -1,0 +1,25 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: schedule.velero.io.v1.schedule
+spec:
+  name: schedule
+  resourceRefs:
+    - apiVersion: velero.io/v1
+      kind: Schedule
+  column:
+    header: SCHEDULE
+    path: .spec.schedule
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: schedule.velero.io.v1.storage
+spec:
+  name: storage
+  resourceRefs:
+    - apiVersion: velero.io/v1
+      kind: Schedule
+  column:
+    header: STORAGE
+    path: .spec.template.storageLocation

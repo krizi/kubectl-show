@@ -1,0 +1,214 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: network-policies.cilium.action
+spec:
+  name: action
+  resourceRefs:
+    - apiVersion: cilium.io/v2
+      kind: CiliumNetworkPolicy
+    - apiVersion: cilium.io/v2
+      kind: CiliumClusterwideNetworkPolicy
+  column:
+    header: ACTION
+    paths:
+      - '.spec.ingress[*]'
+      - '.spec.ingressDeny[*]'
+      - '.spec.egress[*]'
+      - '.spec.egressDeny[*]'
+      - '.specs[*].ingress[*]'
+      - '.specs[*].ingressDeny[*]'
+      - '.specs[*].egress[*]'
+      - '.specs[*].egressDeny[*]'
+    render: |-
+      {{- $explicitPeers := false -}}{{- $peers := false -}}
+      {{- range $field, $entries := .Row -}}
+        {{- if eq $field "toPorts" "icmps" "authentication" "fromRequires" "toRequires" }}{{ continue }}{{ end -}}
+        {{- $explicitPeers = true -}}
+        {{- if eq $field "fromEntities" "toEntities" -}}
+          {{- range $entries }}{{ if ne . "none" }}{{ $peers = true }}{{ end }}{{ end -}}
+        {{- else if $entries }}{{ $peers = true }}{{ end -}}
+      {{- end -}}
+      {{- $transport := false -}}
+      {{- range .Row.toPorts }}{{ if .ports }}{{ $transport = true }}{{ end }}{{ end -}}
+      {{- range .Row.icmps }}{{ if .fields }}{{ $transport = true }}{{ end }}{{ end -}}
+      {{- $matchesPeers := or $peers (and (not $explicitPeers) $transport) -}}
+      {{- $matchesPorts := or $transport (not (or .Row.toPorts .Row.icmps)) -}}
+      {{- if not (and $matchesPeers $matchesPorts) -}}
+        {{ .Color "note" "NO MATCH" }}
+      {{- else if eq .Collection "ingressDeny" "egressDeny" -}}{{ .Color "error" "DENY" }}
+      {{- else -}}{{ .Color "highlight" "ALLOW" }}{{- end -}}
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: network-policies.cilium.connection
+spec:
+  name: connection
+  resourceRefs:
+    - apiVersion: cilium.io/v2
+      kind: CiliumNetworkPolicy
+    - apiVersion: cilium.io/v2
+      kind: CiliumClusterwideNetworkPolicy
+  column:
+    header: FROM → TO
+    paths:
+      - '.spec.ingress[*]'
+      - '.spec.ingressDeny[*]'
+      - '.spec.egress[*]'
+      - '.spec.egressDeny[*]'
+      - '.specs[*].ingress[*]'
+      - '.specs[*].ingressDeny[*]'
+      - '.specs[*].egress[*]'
+      - '.specs[*].egressDeny[*]'
+    render: |-
+      {{- define "selector" -}}
+        {{- $sep := "" -}}
+        {{- range $key, $value := .matchLabels -}}
+          {{ $sep }}{{ $key }}={{ $value }}{{ $sep = "," }}
+        {{- end -}}
+        {{- range .matchExpressions -}}
+          {{ $sep }}{{ .key }} {{ .operator }}{{ with .values }} {{ toJSON . }}{{ end }}{{ $sep = "," }}
+        {{- end -}}
+        {{- if not $sep }}*{{ end -}}
+      {{- end -}}
+      {{- define "subject" -}}
+        {{- if ne .Parent.nodeSelector nil -}}nodes[{{ template "selector" .Parent.nodeSelector }}]
+        {{- else if ne .Parent.endpointSelector nil -}}
+          {{ with .Resource.metadata.namespace }}{{ . }}/{{ end }}endpoints[{{ template "selector" .Parent.endpointSelector }}]
+        {{- else -}}<no selector>{{- end -}}
+      {{- end -}}
+      {{- define "peers" -}}
+        {{- $sep := "" -}}
+        {{- $specified := false -}}
+        {{- $explicitScope := "^(reserved:|((k8s|any):)?(io[.]kubernetes[.]pod[.]namespace$|io[.]cilium[.]k8s[.]namespace[.]labels([.]|$)))" -}}
+        {{- range $field, $values := .Row -}}
+          {{- if eq $field "toPorts" "icmps" "authentication" "fromRequires" "toRequires" }}{{ continue }}{{ end -}}
+          {{- $specified = true -}}
+          {{- range items $values -}}
+            {{- $sep -}}{{- $sep = " | " -}}
+            {{- if eq $field "fromEndpoints" "toEndpoints" -}}
+              {{- $ns := $.Resource.metadata.namespace -}}
+              {{- if $ns -}}
+                {{- range $key, $_ := .matchLabels }}{{ if matches $explicitScope $key }}{{ $ns = "" }}{{ end }}{{ end -}}
+                {{- range .matchExpressions }}{{ if matches $explicitScope .key }}{{ $ns = "" }}{{ end }}{{ end -}}
+              {{- end -}}
+              {{ with $ns }}{{ . }}/{{ end }}endpoints[{{ template "selector" . }}]
+            {{- else if eq $field "fromNodes" "toNodes" -}}nodes[{{ template "selector" . }}]
+            {{- else if eq $field "fromEntities" "toEntities" -}}entity/{{ . }}
+            {{- else if eq $field "fromCIDR" "toCIDR" -}}{{ . }}
+            {{- else if eq $field "fromCIDRSet" "toCIDRSet" -}}
+              {{- if .cidr -}}{{ .cidr }}
+              {{- else if .cidrGroupRef -}}cidrGroup/{{ .cidrGroupRef }}
+              {{- else if ne .cidrGroupSelector nil -}}cidrGroups[{{ template "selector" .cidrGroupSelector }}]
+              {{- else -}}{{ toJSON . }}{{- end -}}
+              {{- with .except }} except {{ range $i, $cidr := . }}{{ if $i }}, {{ end }}{{ $cidr }}{{ end }}{{ end }}
+            {{- else if eq $field "toFQDNs" -}}dns/{{ or .matchName .matchPattern }}
+            {{- else if and (eq $field "toServices") .k8sService -}}
+              {{- with .k8sService -}}svc/{{ with .namespace }}{{ . }}/{{ end }}{{ .serviceName }}{{ end }}
+            {{- else if and (eq $field "toServices") .k8sServiceSelector -}}
+              {{- with .k8sServiceSelector -}}services{{ with .namespace }}/{{ . }}{{ end }}[{{ template "selector" .selector }}]{{ end }}
+            {{- else -}}{{ $field }}={{ toJSON . }}{{- end -}}
+          {{- end -}}
+        {{- end -}}
+        {{- if not $sep -}}
+          {{- if and (not $specified) (or .Row.toPorts .Row.icmps) -}}any peer{{- else -}}<no peers>{{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if eq .Collection "ingress" "ingressDeny" -}}
+        {{ template "peers" . }} → {{ template "subject" . }}
+      {{- else -}}
+        {{ template "subject" . }} → {{ template "peers" . }}
+      {{- end -}}
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: network-policies.cilium.ports
+spec:
+  name: ports
+  resourceRefs:
+    - apiVersion: cilium.io/v2
+      kind: CiliumNetworkPolicy
+    - apiVersion: cilium.io/v2
+      kind: CiliumClusterwideNetworkPolicy
+  column:
+    header: PORTS / FILTERS
+    paths:
+      - '.spec.ingress[*]'
+      - '.spec.ingressDeny[*]'
+      - '.spec.egress[*]'
+      - '.spec.egressDeny[*]'
+      - '.specs[*].ingress[*]'
+      - '.specs[*].ingressDeny[*]'
+      - '.specs[*].egress[*]'
+      - '.specs[*].egressDeny[*]'
+    render: |-
+      {{- $sep := "" -}}
+      {{- range .Row.toPorts -}}
+        {{- $sep -}}{{- $sep = " | " -}}
+        {{- range $i, $port := .ports -}}
+          {{- if $i }}, {{ end -}}
+          {{- if and $port.port (ne (print $port.port) "0") }}{{ $port.port }}{{ else }}*{{ end -}}
+          {{- with $port.endPort }}-{{ . }}{{ end }}/{{ or $port.protocol "ANY" }}
+        {{- else -}}<no ports>{{- end -}}
+        {{- range $protocol, $rules := .rules -}}
+          {{- if eq $protocol "http" }} HTTP[{{ range $i, $rule := $rules }}{{ if $i }} | {{ end }}{{ or .method "*" }} {{ or .path "*" }}
+            {{- range $key, $value := $rule }}{{ if not (eq $key "method" "path") }} {{ $key }}={{ toJSON $value }}{{ end }}{{ end -}}
+          {{- end }}]
+          {{- else if eq $protocol "dns" }} DNS[{{ range $i, $_ := $rules }}{{ if $i }} | {{ end }}{{ or .matchName .matchPattern "*" }}{{ end }}]
+          {{- else }} {{ $protocol }}={{ toJSON $rules }}{{ end -}}
+        {{- end -}}
+        {{- with .serverNames }} SNI={{ toJSON . }}{{ end -}}
+        {{- with .terminatingTLS }} terminatingTLS{{ end -}}
+        {{- with .originatingTLS }} originatingTLS{{ end -}}
+        {{- with .listener }} listener={{ .name }}{{ end -}}
+      {{- end -}}
+      {{- range .Row.icmps -}}
+        {{- range .fields -}}
+          {{- $sep }}ICMP/{{ or .family "IPv4" }}/{{ .type }}{{ $sep = " | " }}
+        {{- end -}}
+      {{- end -}}
+      {{- if not $sep -}}{{ if .Row }}all{{ else }}-{{ end }}{{- end -}}
+      {{- with .Row.authentication }} auth={{ .mode }}{{ end -}}
+      {{- with .Row.fromRequires }} requires={{ toJSON . }}{{ end -}}
+      {{- with .Row.toRequires }} requires={{ toJSON . }}{{ end -}}
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: network-policies.cilium.entity
+spec:
+  name: entity
+  resourceRefs:
+    - apiVersion: cilium.io/v2
+      kind: CiliumNetworkPolicy
+    - apiVersion: cilium.io/v2
+      kind: CiliumClusterwideNetworkPolicy
+  column:
+    header: NAME
+    paths:
+      - '.spec.ingress[*].fromEntities[*]'
+      - '.spec.ingressDeny[*].fromEntities[*]'
+      - '.spec.egress[*].toEntities[*]'
+      - '.spec.egressDeny[*].toEntities[*]'
+      - '.specs[*].ingress[*].fromEntities[*]'
+      - '.specs[*].ingressDeny[*].fromEntities[*]'
+      - '.specs[*].egress[*].toEntities[*]'
+      - '.specs[*].egressDeny[*].toEntities[*]'
+    render: |-
+      {{.Collection}}[{{.Index}}] {{.Row}} — {{if eq .Row "ingress"}}Cilium Envoy (reserved:ingress)
+      {{- else if eq .Row "host"}}local host of each selected endpoint
+      {{- else if eq .Row "remote-node"}}other nodes in connected clusters
+      {{- else if eq .Row "world"}}endpoints outside the cluster
+      {{- else if eq .Row "world-ipv4"}}external IPv4 endpoints
+      {{- else if eq .Row "world-ipv6"}}external IPv6 endpoints
+      {{- else if eq .Row "cluster"}}local cluster endpoints and connected nodes
+      {{- else if eq .Row "cluster-mesh"}}endpoints across connected clusters
+      {{- else if eq .Row "kube-apiserver"}}Kubernetes API server
+      {{- else if eq .Row "health"}}Cilium health endpoints
+      {{- else if eq .Row "init"}}endpoints awaiting identity
+      {{- else if eq .Row "unmanaged"}}endpoints unmanaged by Cilium
+      {{- else if eq .Row "all"}}all peers
+      {{- else if eq .Row "none"}}no peers
+      {{- else}}unknown entity{{end}}

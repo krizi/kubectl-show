@@ -1,0 +1,14 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.clustersecretstore.external-secrets.io.v1.capabilities
+spec:
+  name: capabilities
+  resourceRefs:
+    - apiVersion: external-secrets.io/v1
+      kind: ClusterSecretStore
+    - apiVersion: external-secrets.io/v1
+      kind: SecretStore
+  column:
+    header: CAPABILITIES
+    path: .status.capabilities

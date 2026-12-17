@@ -1,0 +1,192 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: logging.shared.logging-ref
+spec:
+  name: logging-ref
+  resourceRefs:
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: Logging
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: Logging
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: FluentbitAgent
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: Flow
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: Flow
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: SyslogNGFlow
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: ClusterFlow
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: ClusterFlow
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: SyslogNGClusterFlow
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: Output
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: Output
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: ClusterOutput
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: ClusterOutput
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: SyslogNGOutput
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: SyslogNGClusterOutput
+  column:
+    header: LOGGING-REF
+    render: |-
+      {{or .Resource.spec.loggingRef "<default>"}}
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: logging.debug.config
+spec:
+  name: debug-detail
+  resourceRefs:
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: Logging
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: Logging
+  column:
+    header: CONFIG / REFS
+    render: |-
+      {{- $s := .Resource.spec -}}{{- $sep := "" -}}
+      {{- if ne $s.fluentbit nil }}Fluent Bit (inline){{ $sep = ", " }}{{end -}}
+      {{- if ne $s.fluentd nil }}{{ $sep }}Fluentd (inline){{ $sep = ", " }}{{end -}}
+      {{- if ne $s.syslogNG nil }}{{ $sep }}syslog-ng (inline){{ $sep = ", " }}{{end -}}
+      {{- with .Resource.status.fluentdConfigName }}{{ $sep }}FluentdConfig/{{.}}{{ $sep = ", " }}{{end -}}
+      {{- with .Resource.status.syslogNGConfigName }}{{ $sep }}SyslogNGConfig/{{.}}{{ $sep = ", " }}{{end -}}
+      {{- with $s.errorOutputRef }}{{ $sep }}error: {{.}}{{ $sep = ", " }}{{end -}}
+      {{- with $s.defaultFlow }}{{range .globalOutputRefs }}{{ $sep }}default: {{.}}{{ $sep = ", " }}{{end}}{{end -}}
+      {{- if not $sep }}—{{end -}}
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: logging.flows.debug-refs
+spec:
+  name: debug-detail
+  resourceRefs:
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: Flow
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: Flow
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: SyslogNGFlow
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: ClusterFlow
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: ClusterFlow
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: SyslogNGClusterFlow
+  column:
+    header: CONFIG / REFS
+    render: |-
+      {{- $sep := "" -}}{{- $prefix := "" -}}
+      {{- if eq .Resource.kind "SyslogNGFlow" "SyslogNGClusterFlow" }}{{ $prefix = "SyslogNG" }}{{end -}}
+      {{- range .Resource.spec.localOutputRefs }}{{ $sep }}{{ $prefix }}Output/{{.}}{{ $sep = ", " }}{{end -}}
+      {{- range .Resource.spec.globalOutputRefs }}{{ $sep }}{{ $prefix }}ClusterOutput/{{.}}{{ $sep = ", " }}{{end -}}
+      {{- range .Resource.spec.outputRefs }}{{ $sep }}outputRefs (deprecated): {{.}}{{ $sep = ", " }}{{end -}}
+      {{- if not $sep }}<no output refs>{{end -}}
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: logging.flows.match
+spec:
+  name: match
+  resourceRefs:
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: Flow
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: Flow
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: ClusterFlow
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: ClusterFlow
+  column:
+    header: MATCH
+    render: |-
+      {{- $s := .Resource.spec -}}
+      {{- if or (eq $s.includeLabelInRouter false) (and $s.flowLabel (eq $s.includeLabelInRouter nil)) -}}
+        {{.Color "note" "Outside main router"}}
+      {{- else if ne $s.match nil -}}
+        {{- range $i, $rule := $s.match -}}
+          {{- if $i }} | {{ end -}}[{{$i}}]
+          {{- if ne $rule.exclude nil }} exclude {{if $rule.exclude}}{{toJSON $rule.exclude}}{{else}}all{{end -}}
+          {{- else if ne $rule.select nil }} select {{if $rule.select}}{{toJSON $rule.select}}{{else}}all{{end -}}
+          {{- else }} empty{{end -}}
+        {{- else }}<no rules>{{end -}}
+      {{- else if $s.selectors -}}selectors {{toJSON $s.selectors}}
+      {{- else -}}implicit select all
+      {{- end -}}
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: logging.outputs.debug-drivers
+spec:
+  name: debug-detail
+  resourceRefs:
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: Output
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: Output
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: ClusterOutput
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: ClusterOutput
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: SyslogNGOutput
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: SyslogNGClusterOutput
+  column:
+    header: CONFIG / REFS
+    render: |-
+      {{- $sep := "" -}}
+      {{- range $name, $plugin := .Resource.spec -}}
+        {{- if eq $name "loggingRef" "protected" }}{{continue}}{{end -}}
+        {{- $sep }}{{ $name }}{{ $sep = ", " -}}
+      {{- end -}}
+      {{- if not $sep }}<no output plugin>{{end -}}
+      {{- if .Resource.spec.protected }} (protected){{end -}}
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: logging.routes.debug-source
+spec:
+  name: debug-detail
+  resourceRef:
+    apiVersion: logging.banzaicloud.io/v1beta1
+    kind: LoggingRoute
+  column:
+    header: CONFIG / REFS
+    render: |-
+      source={{or .Resource.spec.source "<default>"}} targets={{toJSON .Resource.spec.targets}}
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: logging.debug.config-status
+spec:
+  name: config-status
+  resourceRefs:
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: Logging
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: Logging
+  column:
+    header: STATUS
+    render: |-
+      {{- $s := .Resource.status -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{.Color "warning" "Terminating"}}
+      {{- else if $s.problemsCount -}}{{.Color "error" (printf "Problems: %v" $s.problemsCount)}}
+      {{- else if $s.configCheckResults -}}
+        {{- $failed := false -}}{{range $s.configCheckResults}}{{if not .}}{{$failed = true}}{{end}}{{end -}}
+        {{- if $failed}}{{.Color "error" "Config check failed"}}{{else}}{{.Color "highlight" "Config check OK"}}{{end -}}
+      {{- else -}}{{.Color "note" "Not reported"}}{{end -}}

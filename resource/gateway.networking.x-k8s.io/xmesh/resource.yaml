@@ -1,0 +1,20 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: xmesh.gateway.networking.x-k8s.io.v1alpha1
+spec:
+  entity:
+    name: XMesh
+    source:
+      apiVersion: gateway.networking.x-k8s.io/v1alpha1
+      kind: XMesh
+    id:
+      - name
+    associations:
+      - name: parameters
+        many-to-one:
+          any: true
+        join:
+          via: objectRef
+          path: .spec.parametersRef
+          explicitOnly: true

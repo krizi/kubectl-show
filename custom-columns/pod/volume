@@ -1,1 +1,0 @@
-CONFIGMAP:.spec.volumes[*].name

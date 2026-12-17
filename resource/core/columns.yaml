@@ -1,0 +1,15 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.configmap.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: v1
+      kind: ConfigMap
+    - apiVersion: v1
+      kind: Secret
+  column:
+    header: STATUS
+    render: |-
+      {{- if ne .Resource.metadata.deletionTimestamp nil -}}{{ .Color "warning" "Terminating" }}{{- else -}}{{ .Color "note" "Present" }}{{- end -}}

@@ -1,0 +1,22 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: daemonset.apps.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: apps/v1
+      kind: DaemonSet
+  column:
+    header: STATUS
+    render: |-
+      {{- $s := .Resource.status -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if eq $s.desiredNumberScheduled nil -}}{{ .Color "note" "Not reported" }}
+      {{- else if $s.numberMisscheduled -}}{{ .Color "error" "Misscheduled" }}
+      {{- else if and .Resource.metadata.generation $s.observedGeneration (lt $s.observedGeneration .Resource.metadata.generation) -}}{{ .Color "warning" "Reconciling" }}
+      {{- else if eq $s.desiredNumberScheduled 0 -}}{{ .Color "note" "No eligible nodes" }}
+      {{- else if lt (or $s.numberReady 0) $s.desiredNumberScheduled -}}{{ .Color "warning" "NotReady" }}
+      {{- else if and (ne .Resource.spec.updateStrategy.type "OnDelete") (ne $s.updatedNumberScheduled nil) (lt $s.updatedNumberScheduled $s.desiredNumberScheduled) -}}{{ .Color "warning" "Rolling out" }}
+      {{- else -}}{{ .Color "highlight" "Ready" }}
+      {{- end -}}

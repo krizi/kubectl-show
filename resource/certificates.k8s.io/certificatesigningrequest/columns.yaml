@@ -1,0 +1,20 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: certificatesigningrequest.certificates.k8s.io.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: certificates.k8s.io/v1
+      kind: CertificateSigningRequest
+  column:
+    header: STATUS
+    render: |-
+      {{- $c := .Resource.status.conditions -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if eq (condition $c "Denied").status "True" -}}{{ .Color "fatal" "Denied" }}
+      {{- else if eq (condition $c "Failed").status "True" -}}{{ .Color "error" "Failed" }}
+      {{- else if .Resource.status.certificate -}}{{ .Color "highlight" "Issued" }}
+      {{- else if eq (condition $c "Approved").status "True" -}}{{ .Color "note" "Approved" }}
+      {{- else -}}{{ .Color "warning" "Pending approval" }}
+      {{- end -}}

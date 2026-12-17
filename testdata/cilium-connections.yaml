@@ -1,0 +1,260 @@
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: cilium.io/v2
+    kind: CiliumNetworkPolicy
+    metadata:
+      name: checkout
+      namespace: shop
+    spec:
+      endpointSelector:
+        matchLabels:
+          app: checkout
+      ingress:
+        - fromEndpoints:
+            - matchLabels:
+                app: frontend
+          toPorts:
+            - ports:
+                - port: '8080'
+                  protocol: TCP
+              rules:
+                http:
+                  - method: GET
+                    path: /ready
+            - ports:
+                - port: metrics
+                  protocol: TCP
+        - fromEndpoints: []
+          toPorts:
+            - ports:
+                - port: '9000'
+      ingressDeny:
+        - fromCIDRSet:
+            - cidr: 192.0.2.0/24
+              except:
+                - 192.0.2.8/32
+      egress:
+        - toEndpoints:
+            - matchLabels:
+                'k8s:io.kubernetes.pod.namespace': kube-system
+                k8s-app: kube-dns
+          toPorts:
+            - ports:
+                - port: '53'
+                  protocol: UDP
+        - toFQDNs:
+            - matchPattern: '*.example.org'
+          toPorts:
+            - ports:
+                - port: '443'
+                  protocol: TCP
+        - toServices:
+            - k8sService:
+                namespace: billing
+                serviceName: ledger
+        - toPorts:
+            - ports:
+                - port: '8000'
+                  endPort: 8010
+  - apiVersion: cilium.io/v2
+    kind: CiliumClusterwideNetworkPolicy
+    metadata:
+      name: hosts
+    specs:
+      - nodeSelector:
+          matchLabels:
+            role: edge
+        ingressDeny:
+          - fromEntities:
+              - world
+            toPorts:
+              - ports:
+                  - port: '22'
+                    protocol: TCP
+      - endpointSelector: {}
+        egressDeny:
+          - toCIDRSet:
+              - cidrGroupRef: untrusted
+        egress:
+          - toNodes:
+              - matchExpressions:
+                  - key: zone
+                    operator: In
+                    values:
+                      - east
+                      - west
+            icmps:
+              - fields:
+                  - family: IPv6
+                    type: EchoRequest
+        ingress:
+          - {}
+          - fromEndpoints:
+              - {}
+  - apiVersion: cilium.io/v2
+    kind: CiliumNetworkPolicy
+    metadata:
+      name: advanced
+      namespace: shop
+    spec:
+      endpointSelector:
+        matchLabels:
+          'k8s:app': checkout
+      ingress:
+        - fromEndpoints:
+            - matchExpressions:
+                - key: 'any:io.cilium.k8s.namespace.labels.team'
+                  operator: In
+                  values:
+                    - platform
+                - key: 'k8s:app'
+                  operator: In
+                  values:
+                    - frontend
+            - matchLabels:
+                app: absent
+            - matchExpressions:
+                - key: 'reserved:world'
+                  operator: DoesNotExist
+      egress:
+        - toEndpoints:
+            - matchLabels:
+                app: checkout
+                'io.cilium.k8s.policy.serviceaccount': default
+        - toServices:
+            - k8sServiceSelector:
+                namespace: billing
+                selector:
+                  matchLabels:
+                    service: ledger
+            - k8sServiceSelector:
+                selector:
+                  matchLabels:
+                    service: ledger
+      ingressDeny:
+        - fromCIDRSet:
+            - cidrGroupSelector:
+                matchLabels:
+                  trust: external
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: checkout-0
+      namespace: shop
+      labels:
+        app: checkout
+    spec:
+      containers:
+        - name: app
+          image: example/app
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: frontend-0
+      namespace: shop
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: app
+          image: example/app
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: checkout-else
+      namespace: other
+      labels:
+        app: checkout
+    spec:
+      containers:
+        - name: app
+          image: example/app
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: frontend-remote
+      namespace: other
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: app
+          image: example/app
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: dns-0
+      namespace: kube-system
+      labels:
+        k8s-app: kube-dns
+    spec:
+      containers:
+        - name: app
+          image: example/app
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: dns-other
+      namespace: other
+      labels:
+        k8s-app: kube-dns
+    spec:
+      containers:
+        - name: app
+          image: example/app
+  - apiVersion: v1
+    kind: Namespace
+    metadata:
+      name: shop
+      labels:
+        team: commerce
+  - apiVersion: v1
+    kind: Namespace
+    metadata:
+      name: other
+      labels:
+        team: platform
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: ledger
+      namespace: billing
+      labels:
+        service: ledger
+    spec:
+      ports:
+        - port: 80
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: ledger
+      namespace: shop
+      labels:
+        service: ledger
+    spec:
+      ports:
+        - port: 80
+  - apiVersion: v1
+    kind: Node
+    metadata:
+      name: edge-1
+      labels:
+        role: edge
+        zone: east
+  - apiVersion: v1
+    kind: Node
+    metadata:
+      name: core-0
+      labels:
+        role: core
+        zone: north
+  - apiVersion: cilium.io/v2
+    kind: CiliumCIDRGroup
+    metadata:
+      name: untrusted
+      labels:
+        trust: external
+    spec:
+      externalCIDRs:
+        - 192.0.2.0/24

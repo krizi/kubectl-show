@@ -1,0 +1,279 @@
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: apps/v1
+    kind: StatefulSet
+    metadata:
+      name: db
+      namespace: demo
+      uid: sts-1
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: db-0
+      namespace: demo
+      uid: pod-1
+      labels:
+        app: db
+      ownerReferences:
+        - apiVersion: apps/v1
+          kind: StatefulSet
+          name: db
+          uid: sts-1
+          controller: true
+    spec:
+      nodeName: worker-a
+      nodeSelector:
+        kubernetes.io/os: linux
+      containers:
+        - name: db
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+          env:
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: settings
+                  key: level
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: db-auth
+                  key: username
+      volumes:
+        - name: tls
+          secret:
+            secretName: db-tls
+        - name: data
+          persistentVolumeClaim:
+            claimName: data-db-0
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: db-1
+      namespace: demo
+      uid: pod-2
+      ownerReferences:
+        - apiVersion: apps/v1
+          kind: StatefulSet
+          name: db
+          uid: sts-1
+          controller: true
+    spec:
+      nodeSelector:
+        kubernetes.io/os: linux
+      containers:
+        - name: side
+      volumes:
+        - name: tls
+          secret:
+            secretName: db-tls
+        - name: data
+          persistentVolumeClaim:
+            claimName: data-db-1
+        - name: shared
+          persistentVolumeClaim:
+            claimName: data-db-0
+    status:
+      phase: Pending
+      nominatedNodeName: worker-b
+  - apiVersion: v1
+    kind: Node
+    metadata:
+      name: worker-a
+      uid: node-a
+      labels:
+        kubernetes.io/os: linux
+  - apiVersion: v1
+    kind: Node
+    metadata:
+      name: worker-b
+      uid: node-b
+      labels:
+        kubernetes.io/os: linux
+  - apiVersion: apps/v1
+    kind: StatefulSet
+    metadata:
+      name: db
+      namespace: west
+      uid: sts-west
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: db-0
+      namespace: west
+      uid: pod-west
+      ownerReferences:
+        - apiVersion: apps/v1
+          kind: StatefulSet
+          name: db
+          uid: sts-west
+          controller: true
+    spec:
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: data-db-0
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: data-db-0
+      namespace: demo
+      uid: pvc-0
+    spec:
+      volumeName: disk-0
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: data-db-1
+      namespace: demo
+      uid: pvc-1
+    spec:
+      volumeName: disk-1
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: data-db-0
+      namespace: west
+      uid: pvc-west
+    spec:
+      volumeName: disk-west
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: unused
+      namespace: demo
+      uid: pvc-unused
+      ownerReferences:
+        - apiVersion: apps/v1
+          kind: StatefulSet
+          name: db
+          uid: sts-1
+          controller: true
+    spec:
+      volumeName: disk-unused
+  - apiVersion: v1
+    kind: PersistentVolume
+    metadata:
+      name: disk-0
+      uid: pv-0
+  - apiVersion: v1
+    kind: PersistentVolume
+    metadata:
+      name: disk-1
+      uid: pv-1
+  - apiVersion: v1
+    kind: PersistentVolume
+    metadata:
+      name: disk-west
+      uid: pv-west
+  - apiVersion: v1
+    kind: PersistentVolume
+    metadata:
+      name: disk-unused
+      uid: pv-unused
+  - apiVersion: v1
+    kind: Secret
+    metadata:
+      name: db-auth
+      namespace: demo
+      uid: secret-auth
+    data:
+      username: YXBwLXVzZXI=
+      unrelated: ZGVtby1vbmx5
+  - apiVersion: v1
+    kind: Secret
+    metadata:
+      name: db-tls
+      namespace: demo
+      uid: secret-tls
+      annotations:
+        settings: settings
+  - apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: settings
+      namespace: demo
+      uid: cm-1
+    data:
+      level: info
+  - apiVersion: cert-manager.io/v1
+    kind: Certificate
+    metadata:
+      name: db-cert
+      namespace: demo
+      uid: cert-1
+    spec:
+      secretName: db-tls
+      commonName: db.example.test
+      issuerRef:
+        name: homelab
+        kind: ClusterIssuer
+  - apiVersion: cert-manager.io/v1
+    kind: Certificate
+    metadata:
+      name: namespace-cert
+      namespace: demo
+      uid: cert-2
+    spec:
+      secretName: separate
+      issuerRef:
+        name: homelab
+  - apiVersion: cert-manager.io/v1
+    kind: Issuer
+    metadata:
+      name: homelab
+      namespace: demo
+      uid: issuer-1
+  - apiVersion: cert-manager.io/v1
+    kind: ClusterIssuer
+    metadata:
+      name: homelab
+      uid: clusterissuer-1
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: app
+      namespace: demo
+      uid: dep-1
+  - apiVersion: apps/v1
+    kind: ReplicaSet
+    metadata:
+      name: app-v2
+      namespace: demo
+      uid: rs-1
+      ownerReferences:
+        - apiVersion: apps/v1
+          kind: Deployment
+          name: app
+          uid: dep-1
+          controller: true
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: app-xyz
+      namespace: demo
+      uid: pod-3
+      ownerReferences:
+        - apiVersion: apps/v1
+          kind: ReplicaSet
+          name: app-v2
+          uid: rs-1
+          controller: true
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: orphan
+      namespace: demo
+      uid: pod-4
+    spec:
+      containers:
+        - name: worker
+          env:
+            - name: REQUIRED
+              valueFrom:
+                secretKeyRef:
+                  name: missing
+                  key: field

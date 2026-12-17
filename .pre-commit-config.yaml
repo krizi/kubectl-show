@@ -1,0 +1,45 @@
+minimum_pre_commit_version: '3.2.0'
+
+# Match the toolchain in go.mod for both Go formatters.
+default_language_version:
+  golang: 1.27.4
+
+repos:
+  - repo: local
+    hooks:
+      - id: prettier
+        name: Format YAML, Markdown, JSON and JavaScript
+        language: node
+        additional_dependencies:
+          - prettier@3.10.2
+          - yaml@2.9.1
+        entry: prettier --write --log-level warn
+        require_serial: true
+        files: '(?i)\.(ya?ml|md|json|[cm]?js)$|^internal/testutil/testdata/table-layouts\.fixture$'
+        types:
+          - text
+      - id: gofmt
+        name: Format Go sources
+        language: golang
+        entry: gofmt -w
+        types:
+          - go
+      - id: go-mod-fmt
+        name: Format go.mod
+        language: golang
+        entry: go mod edit -fmt
+        files: '^go\.mod$'
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: mixed-line-ending
+        args:
+          - --fix=lf
+      - id: trailing-whitespace
+        # Language formatters preserve string literals and Markdown hard breaks.
+        # A trailing tab in TSV represents an empty column.
+        exclude: '(?i)\.(go|ya?ml|fixture|md|json|[cm]?js|tsv)$'
+      - id: end-of-file-fixer
+        # Final blank lines can belong to the last YAML block scalar.
+        exclude: '(?i)\.(ya?ml|fixture)$'

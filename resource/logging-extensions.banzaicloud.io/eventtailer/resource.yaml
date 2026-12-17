@@ -1,0 +1,12 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: eventtailer.logging-extensions.banzaicloud.io.v1alpha1
+spec:
+  entity:
+    name: EventTailer
+    source:
+      apiVersion: logging-extensions.banzaicloud.io/v1alpha1
+      kind: EventTailer
+    id:
+      - name

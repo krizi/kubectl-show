@@ -1,0 +1,46 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: l2advertisement.metallb.io.v1beta1
+spec:
+  entity:
+    name: L2Advertisement
+    source:
+      apiVersion: metallb.io/v1beta1
+      kind: L2Advertisement
+    id:
+      - namespace
+      - name
+    associations:
+      - name: pools
+        many-to-many:
+          entity: IPAddressPool
+        join:
+          via: nameRef
+          path: .spec.ipAddressPools[*]
+      - name: pool-selectors
+        many-to-many:
+          entity: IPAddressPool
+        join:
+          via: labelSelector
+          path: .spec.ipAddressPoolSelectors[*]
+          emptyMatchesAll: true
+          matchAllWhenEmpty:
+            - .spec.ipAddressPools
+            - .spec.ipAddressPoolSelectors
+      - name: node-selectors
+        many-to-many:
+          entity: Node
+        join:
+          via: labelSelector
+          path: .spec.nodeSelectors[*]
+          emptyMatchesAll: true
+          matchAllWhenEmpty:
+            - .spec.nodeSelectors
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

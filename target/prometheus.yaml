@@ -1,0 +1,12 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Target
+metadata:
+  name: prometheus
+spec:
+  provider: prometheus
+  connection:
+    mode: serviceProxy
+    service:
+      namespace: monitoring
+      name: prometheus
+      port: web

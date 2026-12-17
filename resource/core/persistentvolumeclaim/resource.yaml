@@ -1,0 +1,85 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: persistentvolumeclaim.v1
+spec:
+  entity:
+    name: PersistentVolumeClaim
+    source:
+      apiVersion: v1
+      kind: PersistentVolumeClaim
+    id:
+      - namespace
+      - name
+    associations:
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true
+      - name: volume
+        one-to-one:
+          entity: PersistentVolume
+        reciprocal:
+          association: claim
+          requiredWhen:
+            path: .status.phase
+            equals: Bound
+        join:
+          via: nameRef
+          path: .spec.volumeName
+      - name: storage-class
+        many-to-one:
+          entity: StorageClass
+        join:
+          via: nameRef
+          path: .spec.storageClassName
+      - name: volume-attributes
+        many-to-many:
+          entity: VolumeAttributesClass
+        join:
+          via: nameRef
+          paths:
+            - .spec.volumeAttributesClassName
+            - .status.currentVolumeAttributesClassName
+            - .status.modifyVolumeStatus.targetVolumeAttributesClassName
+      - name: candidate-volumes
+        many-to-many:
+          entity: PersistentVolume
+        join:
+          via: labelSelector
+          path: .spec.selector
+          explicitOnly: true
+      - name: data-source
+        many-to-one:
+          entity: PersistentVolumeClaim
+        join:
+          via: objectRef
+          path: .spec.dataSource
+      - name: snapshot
+        many-to-one:
+          any: true
+          matchKinds:
+            - group: snapshot.storage.k8s.io
+              kind: VolumeSnapshot
+        join:
+          via: objectRef
+          path: .spec.dataSource
+          explicitOnly: true
+      - name: data-source-ref
+        many-to-one:
+          entity: PersistentVolumeClaim
+        join:
+          via: objectRef
+          path: .spec.dataSourceRef
+      - name: external-data-source-ref
+        many-to-one:
+          any: true
+          excludeGroups:
+            - ''
+        join:
+          via: objectRef
+          path: .spec.dataSourceRef
+          explicitOnly: true

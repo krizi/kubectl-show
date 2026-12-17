@@ -1,0 +1,18 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: clusterpushsecret.external-secrets.io.v1alpha1
+spec:
+  entity:
+    name: ClusterPushSecret
+    source:
+      apiVersion: external-secrets.io/v1alpha1
+      kind: ClusterPushSecret
+    id:
+      - name
+    associations:
+      - name: push-secrets
+        one-to-many:
+          entity: PushSecret
+        join:
+          via: controllerOwner

@@ -1,0 +1,40 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Unit
+metadata:
+  name: cpu
+spec:
+  input: quantity
+  selectBy: magnitude
+  fromBase: value / factor
+  toBase: value * factor
+  default: mCPU
+  orientation: right
+  render: '{{with .Icon}}{{.}} {{end}}{{.Value}} {{.Label}}'
+  types:
+    - id: CPU
+      factor: 1
+      label: CPU
+      range:
+        from: 1 CPU
+      decimals: 2
+    - id: mCPU
+      factor: '0.001'
+      label: mCPU
+      range:
+        from: 1 mCPU
+        to: 1 CPU
+      decimals: 0
+    - id: µCPU
+      factor: '0.000001'
+      label: µCPU
+      range:
+        from: 1 µCPU
+        to: 1 mCPU
+      decimals: 0
+    - id: nCPU
+      factor: '0.000000001'
+      label: nCPU
+      range:
+        from: 0
+        to: 1 µCPU
+      decimals: 0

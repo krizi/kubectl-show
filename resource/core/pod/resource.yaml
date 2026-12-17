@@ -1,0 +1,274 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: pod.v1
+spec:
+  entity:
+    name: Pod
+    source:
+      apiVersion: v1
+      kind: Pod
+    id:
+      - namespace
+      - name
+    properties:
+      phase:
+        type: string
+        path: .status.phase
+      nodeName:
+        type: string
+        path: .spec.nodeName
+      podIP:
+        type: string
+        path: .status.podIP
+      labels:
+        type: map
+        path: .metadata.labels
+        values:
+          type: string
+      conditions:
+        type: list
+        path: .status.conditions
+        items:
+          type: component
+          properties:
+            type:
+              type: string
+            status:
+              type: string
+    scopes:
+      container:
+        paths:
+          - .spec.containers[*]
+          - .spec.initContainers[*]
+          - .spec.ephemeralContainers[*]
+      container-status:
+        paths:
+          - .status.containerStatuses[*]
+          - .status.initContainerStatuses[*]
+          - .status.ephemeralContainerStatuses[*]
+      variable:
+        under: container
+        path: .env[*]
+      import:
+        under: container
+        path: .envFrom[*]
+    associations:
+      - name: secrets
+        many-to-many:
+          entity: Secret
+        join:
+          via: nameRef
+          paths:
+            - .spec.volumes[*].secret.secretName
+            - .spec.volumes[*].projected.sources[*].secret.name
+            - .spec.volumes[*].csi.nodePublishSecretRef.name
+            - .spec.volumes[*].azureFile.secretName
+            - .spec.volumes[*].cephfs.secretRef.name
+            - .spec.volumes[*].cinder.secretRef.name
+            - .spec.volumes[*].flexVolume.secretRef.name
+            - .spec.volumes[*].iscsi.secretRef.name
+            - .spec.volumes[*].rbd.secretRef.name
+            - .spec.volumes[*].scaleIO.secretRef.name
+            - .spec.volumes[*].storageos.secretRef.name
+            - .spec.imagePullSecrets[*].name
+      - name: configmaps
+        many-to-many:
+          entity: ConfigMap
+        join:
+          via: nameRef
+          paths:
+            - .spec.volumes[*].configMap.name
+            - .spec.volumes[*].projected.sources[*].configMap.name
+      - name: env-secret
+        many-to-many:
+          entity: Secret
+        join:
+          from: variable
+          via: nameRef
+          bind:
+            path: .valueFrom.secretKeyRef
+            name: .name
+            key: .key
+            optional: .optional
+      - name: env-configmap
+        many-to-many:
+          entity: ConfigMap
+        join:
+          from: variable
+          via: nameRef
+          bind:
+            path: .valueFrom.configMapKeyRef
+            name: .name
+            key: .key
+            optional: .optional
+      - name: import-secret
+        many-to-many:
+          entity: Secret
+        join:
+          from: import
+          via: nameRef
+          bind:
+            path: .secretRef
+            name: .name
+            optional: .optional
+      - name: import-configmap
+        many-to-many:
+          entity: ConfigMap
+        join:
+          from: import
+          via: nameRef
+          bind:
+            path: .configMapRef
+            name: .name
+            optional: .optional
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true
+      - name: ephemeral-volume-claims
+        one-to-many:
+          entity: PersistentVolumeClaim
+        join:
+          via: controllerOwner
+      - name: allocated-claims
+        many-to-many:
+          entity: ResourceClaim
+        join:
+          via: nameRef
+          paths:
+            - '.status.resourceClaimStatuses[*].resourceClaimName'
+            - .status.extendedResourceClaimStatus.resourceClaimName
+            - '.status.nodeAllocatableResourceClaimStatuses[*].resourceClaimName'
+      - name: service-account
+        many-to-one:
+          entity: ServiceAccount
+        join:
+          via: nameRef
+          paths:
+            - .spec.serviceAccountName
+            - .spec.serviceAccount
+      - name: deployment
+        many-to-one:
+          entity: Deployment
+        inverse: managedPods
+        join:
+          via: relationPath
+          steps:
+            - replicaSet
+            - deployment
+      - name: candidateNodes
+        many-to-many:
+          entity: Node
+        inverse: candidatePods
+        join:
+          via: nodeAffinity
+      - name: node
+        many-to-one:
+          entity: Node
+        inverse: assignedPods
+        join:
+          via: nameRef
+          property: nodeName
+      - name: priority-class
+        many-to-one:
+          entity: PriorityClass
+        join:
+          via: nameRef
+          path: .spec.priorityClassName
+      - name: runtime-class
+        many-to-one:
+          entity: RuntimeClass
+        join:
+          via: nameRef
+          path: .spec.runtimeClassName
+      - name: volume-claims
+        many-to-many:
+          entity: PersistentVolumeClaim
+        join:
+          via: nameRef
+          path: '.spec.volumes[*].persistentVolumeClaim.claimName'
+      - name: csi-driver
+        many-to-many:
+          entity: CSIDriver
+        join:
+          via: nameRef
+          path: '.spec.volumes[*].csi.driver'
+      - name: endpoint-volumes
+        many-to-many:
+          entity: Endpoints
+        join:
+          via: nameRef
+          path: '.spec.volumes[*].glusterfs.endpoints'
+      - name: trust-bundles
+        many-to-many:
+          entity: ClusterTrustBundle
+        join:
+          via: nameRef
+          path: '.spec.volumes[*].projected.sources[*].clusterTrustBundle.name'
+      - name: resource-claims
+        many-to-many:
+          entity: ResourceClaim
+        join:
+          via: nameRef
+          path: '.spec.resourceClaims[*].resourceClaimName'
+      - name: claim-templates
+        many-to-many:
+          entity: ResourceClaimTemplate
+        join:
+          via: nameRef
+          path: '.spec.resourceClaims[*].resourceClaimTemplateName'
+      - name: pod-group
+        many-to-one:
+          entity: PodGroup
+        join:
+          via: nameRef
+          path: .spec.schedulingGroup.podGroupName
+      - name: volume-storage-classes
+        many-to-many:
+          entity: StorageClass
+        join:
+          via: nameRef
+          path: '.spec.volumes[*].ephemeral.volumeClaimTemplate.spec.storageClassName'
+      - name: volume-attribute-classes
+        many-to-many:
+          entity: VolumeAttributesClass
+        join:
+          via: nameRef
+          path: '.spec.volumes[*].ephemeral.volumeClaimTemplate.spec.volumeAttributesClassName'
+      - name: ephemeral-data-source
+        many-to-many:
+          entity: PersistentVolumeClaim
+        join:
+          via: objectRef
+          path: '.spec.volumes[*].ephemeral.volumeClaimTemplate.spec.dataSource'
+          explicitOnly: true
+      - name: ephemeral-snapshot
+        many-to-many:
+          any: true
+          matchKinds:
+            - group: snapshot.storage.k8s.io
+              kind: VolumeSnapshot
+        join:
+          via: objectRef
+          path: '.spec.volumes[*].ephemeral.volumeClaimTemplate.spec.dataSource'
+          explicitOnly: true
+      - name: ephemeral-data-source-ref
+        many-to-many:
+          entity: PersistentVolumeClaim
+        join:
+          via: objectRef
+          path: '.spec.volumes[*].ephemeral.volumeClaimTemplate.spec.dataSourceRef'
+          explicitOnly: true
+      - name: ephemeral-external-data-source-ref
+        many-to-many:
+          any: true
+          excludeGroups:
+            - ''
+        join:
+          via: objectRef
+          path: '.spec.volumes[*].ephemeral.volumeClaimTemplate.spec.dataSourceRef'
+          explicitOnly: true

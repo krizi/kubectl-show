@@ -1,0 +1,36 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: servicel2status.metallb.io.v1beta1
+spec:
+  entity:
+    name: ServiceL2Status
+    source:
+      apiVersion: metallb.io/v1beta1
+      kind: ServiceL2Status
+    id:
+      - namespace
+      - name
+    associations:
+      - name: service
+        many-to-many:
+          entity: Service
+        join:
+          via: nameRef
+          bind:
+            path: .status.serviceName
+            name: '@'
+            namespaceFallback: .status.serviceNamespace
+      - name: node
+        many-to-one:
+          entity: Node
+        join:
+          via: nameRef
+          path: .status.node
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

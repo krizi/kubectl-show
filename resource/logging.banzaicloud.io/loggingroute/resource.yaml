@@ -1,0 +1,21 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: loggingroute.logging.banzaicloud.io.v1beta1
+spec:
+  entity:
+    name: LoggingRoute
+    source:
+      apiVersion: logging.banzaicloud.io/v1beta1
+      kind: LoggingRoute
+    id:
+      - name
+    associations:
+      - name: targets
+        many-to-many:
+          entity: Logging
+        join:
+          label: Route target selector
+          via: labelSelector
+          path: .spec.targets
+          emptyMatchesAll: true

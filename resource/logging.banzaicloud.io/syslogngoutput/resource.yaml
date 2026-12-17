@@ -1,0 +1,21 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: syslogngoutput.logging.banzaicloud.io.v1beta1
+spec:
+  entity:
+    name: SyslogNGOutput
+    source:
+      apiVersion: logging.banzaicloud.io/v1beta1
+      kind: SyslogNGOutput
+    id:
+      - namespace
+      - name
+    associations:
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

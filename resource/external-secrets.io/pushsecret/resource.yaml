@@ -1,0 +1,47 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: pushsecret.external-secrets.io.v1alpha1
+spec:
+  entity:
+    name: PushSecret
+    source:
+      apiVersion: external-secrets.io/v1alpha1
+      kind: PushSecret
+    id:
+      - namespace
+      - name
+    associations:
+      - name: source-secret
+        many-to-one:
+          entity: Secret
+        join:
+          via: nameRef
+          path: .spec.selector.secret.name
+      - name: stores
+        many-to-many:
+          oneOf:
+            - apiVersion: external-secrets.io/v1
+              kind: SecretStore
+            - apiVersion: external-secrets.io/v1
+              kind: ClusterSecretStore
+        join:
+          via: objectRef
+          path: .spec.secretStoreRefs[*]
+          defaults:
+            group: external-secrets.io
+            kind: SecretStore
+      - name: generator
+        many-to-one:
+          any: true
+        join:
+          via: objectRef
+          path: .spec.selector.generatorRef
+          explicitOnly: true
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

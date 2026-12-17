@@ -1,0 +1,24 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: job.batch.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: batch/v1
+      kind: Job
+  column:
+    header: STATUS
+    render: |-
+      {{- $s := .Resource.status -}}
+      {{- $failed := condition $s.conditions "Failed" -}}
+      {{- $failureTarget := condition $s.conditions "FailureTarget" -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if eq $failed.status "True" -}}{{ .Color "fatal" (or $failed.reason "Failed") }}
+      {{- else if eq $failureTarget.status "True" -}}{{ .Color "error" (or $failureTarget.reason "Failing") }}
+      {{- else if or (eq (condition $s.conditions "Complete").status "True") $s.completionTime -}}{{ .Color "highlight" "Complete" }}
+      {{- else if .Resource.spec.suspend -}}{{ .Color "note" "Suspended" }}
+      {{- else if $s.active -}}{{ .Color "highlight" "Active" }}
+      {{- else if $s.failed -}}{{ .Color "warning" "Retrying" }}
+      {{- else -}}{{ .Color "note" "Pending" }}
+      {{- end -}}

@@ -1,0 +1,14 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: ciliumloadbalancerippool.cilium.io.v2
+spec:
+  entity:
+    name: CiliumLoadBalancerIPPool
+    source:
+      apiVersion: cilium.io/v2
+      kind: CiliumLoadBalancerIPPool
+    id:
+      - name
+    versions:
+      - v2alpha1

@@ -1,0 +1,17 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: resourceclaim.resource.k8s.io.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: resource.k8s.io/v1
+      kind: ResourceClaim
+  column:
+    header: STATUS
+    render: |-
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if .Resource.status.reservedFor -}}{{ .Color "highlight" "Reserved" }}
+      {{- else if .Resource.status.allocation -}}{{ .Color "highlight" "Allocated" }}
+      {{- else -}}{{ .Color "note" "Awaiting allocation" }}
+      {{- end -}}

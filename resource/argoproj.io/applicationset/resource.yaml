@@ -1,0 +1,26 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: applicationset.argoproj.io.v1alpha1
+spec:
+  entity:
+    name: ApplicationSet
+    source:
+      apiVersion: argoproj.io/v1alpha1
+      kind: ApplicationSet
+    id:
+      - namespace
+      - name
+    associations:
+      - name: applications
+        one-to-many:
+          entity: Application
+        join:
+          via: controllerOwner
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

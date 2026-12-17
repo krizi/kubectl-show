@@ -1,0 +1,263 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: pod.v1.container
+spec:
+  name: container
+  resourceRefs:
+    - apiVersion: v1
+      kind: Pod
+  column:
+    header: CONTAINER
+    paths:
+      - .spec.containers[*].name
+      - .spec.initContainers[*].name
+      - .spec.ephemeralContainers[*].name
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: pod.v1.container-cpu-usage
+spec:
+  name: container-cpu-usage
+  resourceRefs:
+    - apiVersion: v1
+      kind: Pod
+  column:
+    header: CPU-USAGE
+    target: metrics-server
+    scope: container
+    query:
+      usage: cpu
+    type: cpu
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: pod.v1.container-memory-usage
+spec:
+  name: container-memory-usage
+  resourceRefs:
+    - apiVersion: v1
+      kind: Pod
+  column:
+    header: MEMORY-USAGE
+    target: metrics-server
+    scope: container
+    query:
+      usage: memory
+    type: bytes
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: pod.v1.cpu-req
+spec:
+  name: cpu-req
+  resourceRefs:
+    - apiVersion: v1
+      kind: Pod
+  column:
+    header: CPU-REQ
+    paths:
+      - .spec.containers[*].resources.requests.cpu
+      - .spec.initContainers[*].resources.requests.cpu
+      - .spec.ephemeralContainers[*].resources.requests.cpu
+    type: cpu
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: pod.v1.hostip
+spec:
+  name: hostip
+  resourceRefs:
+    - apiVersion: v1
+      kind: Pod
+  column:
+    header: HOSTIP
+    path: .status.hostIP
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: pod.v1.image
+spec:
+  name: image
+  resourceRefs:
+    - apiVersion: v1
+      kind: Pod
+  column:
+    header: IMAGE
+    paths:
+      - .spec.containers[*].image
+      - .spec.initContainers[*].image
+      - .spec.ephemeralContainers[*].image
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: pod.v1.image-pull-policy
+spec:
+  name: image-pull-policy
+  resourceRefs:
+    - apiVersion: v1
+      kind: Pod
+  column:
+    header: IMAGE_PULL_POLICY
+    paths:
+      - .spec.containers[*].imagePullPolicy
+      - .spec.initContainers[*].imagePullPolicy
+      - .spec.ephemeralContainers[*].imagePullPolicy
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: pod.v1.memory-req
+spec:
+  name: memory-req
+  resourceRefs:
+    - apiVersion: v1
+      kind: Pod
+  column:
+    header: MEMORY-REQ
+    paths:
+      - .spec.containers[*].resources.requests.memory
+      - .spec.initContainers[*].resources.requests.memory
+      - .spec.ephemeralContainers[*].resources.requests.memory
+    type: bytes
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: pod.v1.mount
+spec:
+  name: mount
+  resourceRefs:
+    - apiVersion: v1
+      kind: Pod
+  column:
+    header: MOUNT
+    paths:
+      - .spec.containers[*].volumeMounts[*].name
+      - .spec.initContainers[*].volumeMounts[*].name
+      - .spec.ephemeralContainers[*].volumeMounts[*].name
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: pod.v1.mountpath
+spec:
+  name: mountpath
+  resourceRefs:
+    - apiVersion: v1
+      kind: Pod
+  column:
+    header: MOUNTPATH
+    paths:
+      - .spec.containers[*].volumeMounts[*].mountPath
+      - .spec.initContainers[*].volumeMounts[*].mountPath
+      - .spec.ephemeralContainers[*].volumeMounts[*].mountPath
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: pod.v1.node
+spec:
+  name: node
+  resourceRefs:
+    - apiVersion: v1
+      kind: Pod
+  column:
+    header: NODE
+    path: .spec.nodeName
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: pod.v1.qos
+spec:
+  name: qos
+  resourceRefs:
+    - apiVersion: v1
+      kind: Pod
+  column:
+    header: QOS
+    path: .status.qosClass
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: pod.v1.restarts
+spec:
+  name: restarts
+  resourceRefs:
+    - apiVersion: v1
+      kind: Pod
+  column:
+    header: RESTARTS
+    paths:
+      - .status.containerStatuses[*].restartCount
+      - .status.initContainerStatuses[*].restartCount
+      - .status.ephemeralContainerStatuses[*].restartCount
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: pod.v1.start
+spec:
+  name: start
+  resourceRefs:
+    - apiVersion: v1
+      kind: Pod
+  column:
+    header: START
+    path: .status.startTime
+    type: time
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: pod.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: v1
+      kind: Pod
+  column:
+    header: STATUS
+    render: |-
+      {{- $phase := .Resource.status.phase -}}
+      {{- $ready := condition .Resource.status.conditions "Ready" -}}
+      {{- $scheduled := condition .Resource.status.conditions "PodScheduled" -}}
+      {{- $problem := "" -}}{{- $waiting := "" -}}
+      {{- range items .Resource.status.initContainerStatuses .Resource.status.containerStatuses -}}
+        {{- with .state.waiting -}}
+          {{- $waiting = or .reason "Waiting" -}}
+          {{- if eq .reason "CrashLoopBackOff" "ImagePullBackOff" "ErrImagePull" "CreateContainerConfigError" "CreateContainerError" "RunContainerError" "InvalidImageName" -}}{{- $problem = .reason -}}{{- end -}}
+        {{- end -}}
+        {{- with .state.terminated -}}{{- if .exitCode -}}{{- $problem = or .reason "Container failed" -}}{{- end -}}{{- end -}}
+      {{- end -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if eq $phase "Failed" -}}{{ .Color "fatal" (or .Resource.status.reason $phase) }}
+      {{- else if eq $phase "Succeeded" -}}{{ .Color "highlight" $phase }}
+      {{- else if $problem -}}{{ .Color "error" $problem }}
+      {{- else if eq $scheduled.status "False" -}}{{ .Color "warning" (or $scheduled.reason "Unschedulable") }}
+      {{- else if $waiting -}}{{ .Color "warning" $waiting }}
+      {{- else if and (eq $phase "Running") (eq $ready.status "False" "Unknown") -}}{{ .Color "warning" "NotReady" }}
+      {{- else if eq $phase "Running" -}}{{ .Color "highlight" $phase }}
+      {{- else -}}{{ .Color "warning" (or $phase "Not reported") }}
+      {{- end -}}
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: pod.v1.volume
+spec:
+  name: volume
+  resourceRefs:
+    - apiVersion: v1
+      kind: Pod
+  column:
+    header: VOLUME
+    path: .spec.volumes[*].name

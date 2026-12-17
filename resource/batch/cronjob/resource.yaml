@@ -1,0 +1,43 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: cronjob.batch.v1
+spec:
+  entity:
+    name: CronJob
+    source:
+      apiVersion: batch/v1
+      kind: CronJob
+    id:
+      - namespace
+      - name
+    podSpecPath: .spec.jobTemplate.spec.template.spec
+    associations:
+      - name: templateContainers
+        one-to-many:
+          entity: Container
+        inverse: cronJobTemplate
+        join:
+          via: scopeMembers
+          path: container
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true
+      - name: jobs
+        one-to-many:
+          entity: Job
+        join:
+          via: controllerOwner
+      - name: active-jobs
+        many-to-many:
+          entity: Job
+        join:
+          via: objectRef
+          path: '.status.active[*]'
+          defaults:
+            kind: Job
+            group: batch

@@ -1,0 +1,59 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.backup.velero.io.v1.errors
+spec:
+  name: errors
+  resourceRefs:
+    - apiVersion: velero.io/v1
+      kind: Backup
+    - apiVersion: velero.io/v1
+      kind: Restore
+  column:
+    header: ERRORS
+    path: .status.errors
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.backup.velero.io.v1.phase
+spec:
+  name: phase
+  resourceRefs:
+    - apiVersion: velero.io/v1
+      kind: Backup
+    - apiVersion: velero.io/v1
+      kind: Restore
+  column:
+    header: PHASE
+    path: .status.phase
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.backupstoragelocation.velero.io.v1.provider
+spec:
+  name: provider
+  resourceRefs:
+    - apiVersion: velero.io/v1
+      kind: BackupStorageLocation
+    - apiVersion: velero.io/v1
+      kind: VolumeSnapshotLocation
+  column:
+    header: PROVIDER
+    path: .spec.provider
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.backup.velero.io.v1.warnings
+spec:
+  name: warnings
+  resourceRefs:
+    - apiVersion: velero.io/v1
+      kind: Backup
+    - apiVersion: velero.io/v1
+      kind: Restore
+  column:
+    header: WARNINGS
+    path: .status.warnings

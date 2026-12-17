@@ -1,0 +1,19 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: resourcepoolstatusrequest.resource.k8s.io.v1alpha3
+spec:
+  entity:
+    name: ResourcePoolStatusRequest
+    source:
+      apiVersion: resource.k8s.io/v1alpha3
+      kind: ResourcePoolStatusRequest
+    id:
+      - name
+    associations:
+      - name: reported-nodes
+        many-to-many:
+          entity: Node
+        join:
+          via: nameRef
+          path: '.status.pools[*].nodeName'

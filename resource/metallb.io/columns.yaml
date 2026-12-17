@@ -1,0 +1,14 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.bgpadvertisement.metallb.io.v1beta1.pools
+spec:
+  name: pools
+  resourceRefs:
+    - apiVersion: metallb.io/v1beta1
+      kind: BGPAdvertisement
+    - apiVersion: metallb.io/v1beta1
+      kind: L2Advertisement
+  column:
+    header: POOLS
+    render: '{{range $i, $item := .Resource.spec.ipAddressPools}}{{if $i}}, {{end}}{{with $item}}{{.}}{{else}}<none>{{end}}{{else}}<none>{{end}}'

@@ -1,4 +1,0 @@
-columns:
-  - header: CAPACITY
-    paths:
-      - .spec.capacity.storage

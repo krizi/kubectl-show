@@ -1,0 +1,58 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: workload.scheduling.k8s.io.v1beta1
+spec:
+  entity:
+    name: Workload
+    source:
+      apiVersion: scheduling.k8s.io/v1beta1
+      kind: Workload
+    id:
+      - namespace
+      - name
+    versions:
+      - v1alpha3
+    associations:
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true
+      - name: controller
+        many-to-one:
+          any: true
+        join:
+          via: objectRef
+          path: .spec.controllerRef
+          explicitOnly: true
+      - name: template-priority-classes
+        many-to-many:
+          entity: PriorityClass
+        join:
+          via: nameRef
+          paths:
+            - '.spec.podGroupTemplates[*].priorityClassName'
+            - '.spec.compositePodGroupTemplates[*].podGroupTemplates[*].priorityClassName'
+            - '.spec.compositePodGroupTemplates[*].priorityClassName'
+          explicitOnly: true
+      - name: template-resource-claims
+        many-to-many:
+          entity: ResourceClaim
+        join:
+          via: nameRef
+          paths:
+            - '.spec.podGroupTemplates[*].resourceClaims[*].resourceClaimName'
+            - '.spec.compositePodGroupTemplates[*].podGroupTemplates[*].resourceClaims[*].resourceClaimName'
+          explicitOnly: true
+      - name: template-claim-templates
+        many-to-many:
+          entity: ResourceClaimTemplate
+        join:
+          via: nameRef
+          paths:
+            - '.spec.podGroupTemplates[*].resourceClaims[*].resourceClaimTemplateName'
+            - '.spec.compositePodGroupTemplates[*].podGroupTemplates[*].resourceClaims[*].resourceClaimTemplateName'
+          explicitOnly: true

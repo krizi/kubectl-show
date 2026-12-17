@@ -1,0 +1,112 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: statefulset.apps.v1
+spec:
+  entity:
+    name: StatefulSet
+    source:
+      apiVersion: apps/v1
+      kind: StatefulSet
+    id:
+      - namespace
+      - name
+    properties:
+      replicas:
+        type: integer
+        path: .spec.replicas
+      readyReplicas:
+        type: integer
+        path: .status.readyReplicas
+    podSpecPath: .spec.template.spec
+    associations:
+      - name: templateContainers
+        one-to-many:
+          entity: Container
+        inverse: statefulSetTemplate
+        join:
+          via: scopeMembers
+          path: container
+      - name: pods
+        one-to-many:
+          entity: Pod
+        join:
+          via: controllerOwner
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true
+      - name: revisions
+        one-to-many:
+          entity: ControllerRevision
+        join:
+          via: controllerOwner
+      - name: retained-claims
+        one-to-many:
+          entity: PersistentVolumeClaim
+        join:
+          via: controllerOwner
+      - name: service
+        many-to-one:
+          entity: Service
+        join:
+          via: nameRef
+          path: .spec.serviceName
+      - name: claim-template-data-source
+        many-to-many:
+          entity: PersistentVolumeClaim
+        join:
+          via: objectRef
+          path: '.spec.volumeClaimTemplates[*].spec.dataSource'
+          explicitOnly: true
+      - name: claim-template-snapshot
+        many-to-many:
+          any: true
+          matchKinds:
+            - group: snapshot.storage.k8s.io
+              kind: VolumeSnapshot
+        join:
+          via: objectRef
+          path: '.spec.volumeClaimTemplates[*].spec.dataSource'
+          explicitOnly: true
+      - name: claim-template-data-source-ref
+        many-to-many:
+          entity: PersistentVolumeClaim
+        join:
+          via: objectRef
+          path: '.spec.volumeClaimTemplates[*].spec.dataSourceRef'
+          explicitOnly: true
+      - name: claim-template-external-data-source-ref
+        many-to-many:
+          any: true
+          excludeGroups:
+            - ''
+        join:
+          via: objectRef
+          path: '.spec.volumeClaimTemplates[*].spec.dataSourceRef'
+          explicitOnly: true
+      - name: template-storage-classes
+        many-to-many:
+          entity: StorageClass
+        join:
+          via: nameRef
+          path: '.spec.volumeClaimTemplates[*].spec.storageClassName'
+          explicitOnly: true
+      - name: template-volume-attributes
+        many-to-many:
+          entity: VolumeAttributesClass
+        join:
+          via: nameRef
+          path: '.spec.volumeClaimTemplates[*].spec.volumeAttributesClassName'
+          explicitOnly: true
+      - name: active-revisions
+        many-to-many:
+          entity: ControllerRevision
+        join:
+          via: nameRef
+          paths:
+            - .status.currentRevision
+            - .status.updateRevision

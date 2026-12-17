@@ -1,0 +1,12 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: snapshot.longhorn.io.v1beta2.volume
+spec:
+  name: volume
+  resourceRefs:
+    - apiVersion: longhorn.io/v1beta2
+      kind: Snapshot
+  column:
+    header: VOLUME
+    path: .spec.volume

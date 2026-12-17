@@ -1,0 +1,33 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: backup.velero.io.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: velero.io/v1
+      kind: Backup
+  column:
+    header: STATUS
+    render: |-
+      {{- $state := or .Resource.status.phase "" -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if eq $state "Failed" "FailedValidation" -}}{{ .Color "fatal" $state }}
+      {{- else if eq $state "PartiallyFailed" -}}{{ .Color "error" $state }}
+      {{- else if eq $state "WaitingForPluginOperationsPartiallyFailed" "FinalizingPartiallyFailed" "Deleting" -}}{{ .Color "warning" $state }}
+      {{- else if eq $state "Completed" -}}{{ .Color "highlight" $state }}
+      {{- else -}}{{ .Color "note" (or $state "Not reported") }}
+      {{- end -}}
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: backup.velero.io.v1.storage
+spec:
+  name: storage
+  resourceRefs:
+    - apiVersion: velero.io/v1
+      kind: Backup
+  column:
+    header: STORAGE
+    path: .spec.storageLocation

@@ -1,0 +1,37 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: gcraccesstoken.generators.external-secrets.io.v1alpha1
+spec:
+  entity:
+    name: GCRAccessToken
+    source:
+      apiVersion: generators.external-secrets.io/v1alpha1
+      kind: GCRAccessToken
+    id:
+      - namespace
+      - name
+    associations:
+      - name: workload-identity
+        many-to-one:
+          entity: ServiceAccount
+        join:
+          via: objectRef
+          path: .spec.auth.workloadIdentity.serviceAccountRef
+          defaults:
+            kind: ServiceAccount
+      - name: secret-access-key
+        many-to-one:
+          entity: Secret
+        join:
+          via: objectRef
+          path: .spec.auth.secretRef.secretAccessKeySecretRef
+          defaults:
+            kind: Secret
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

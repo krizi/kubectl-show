@@ -1,0 +1,69 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: clusterflow.logging.banzaicloud.io.v1beta1
+spec:
+  entity:
+    name: ClusterFlow
+    source:
+      apiVersion: logging.banzaicloud.io/v1beta1
+      kind: ClusterFlow
+    id:
+      - namespace
+      - name
+    versions:
+      - v1alpha1
+    associations:
+      - name: source-pods
+        many-to-many:
+          entity: Pod
+        join:
+          label: Log source
+          via: orderedSelector
+          explicitOnly: true
+          path: .spec.match
+          rules:
+            scope: cluster
+            fallbackLabels: .spec.selectors
+            enabledWhen: '{{if eq .Resource.spec.includeLabelInRouter nil}}{{not .Resource.spec.flowLabel}}{{else}}{{.Resource.spec.includeLabelInRouter}}{{end}}'
+            labels: labels
+            namespaceLabels: namespace_labels
+            fields:
+              hosts:
+                path: .spec.nodeName
+              namespaces:
+                path: .metadata.namespace
+              namespaces_regex:
+                path: .metadata.namespace
+                regex: true
+            members:
+              key: container_names
+              scope: container
+              path: .name
+      - name: global-outputs
+        many-to-many:
+          entity: ClusterOutput
+        join:
+          label: Global output ref
+          via: fieldMatch
+          match:
+            - source: '.spec.globalOutputRefs[*]'
+              target: .metadata.name
+            - source: .spec.loggingRef
+              target: .spec.loggingRef
+              default: ''
+          within:
+            resource:
+              apiVersion: logging.banzaicloud.io/v1beta1
+              kind: Logging
+            sources: cluster-flows
+            targets: cluster-outputs
+            firstBy: .metadata.name
+            offlineFallback: sameNamespace
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

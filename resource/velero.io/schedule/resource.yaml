@@ -1,0 +1,38 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: schedule.velero.io.v1
+spec:
+  entity:
+    name: Schedule
+    source:
+      apiVersion: velero.io/v1
+      kind: Schedule
+    id:
+      - namespace
+      - name
+    associations:
+      - name: storage
+        many-to-one:
+          entity: BackupStorageLocation
+        join:
+          via: nameRef
+          path: .spec.template.storageLocation
+      - name: snapshot-locations
+        many-to-many:
+          entity: VolumeSnapshotLocation
+        join:
+          via: nameRef
+          path: .spec.template.volumeSnapshotLocations[*]
+      - name: owned-backups
+        one-to-many:
+          entity: Backup
+        join:
+          via: controllerOwner
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

@@ -1,0 +1,59 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: bgpadvertisement.metallb.io.v1beta1
+spec:
+  entity:
+    name: BGPAdvertisement
+    source:
+      apiVersion: metallb.io/v1beta1
+      kind: BGPAdvertisement
+    id:
+      - namespace
+      - name
+    associations:
+      - name: pools
+        many-to-many:
+          entity: IPAddressPool
+        join:
+          via: nameRef
+          path: .spec.ipAddressPools[*]
+      - name: pool-selectors
+        many-to-many:
+          entity: IPAddressPool
+        join:
+          via: labelSelector
+          path: .spec.ipAddressPoolSelectors[*]
+          emptyMatchesAll: true
+          matchAllWhenEmpty:
+            - .spec.ipAddressPools
+            - .spec.ipAddressPoolSelectors
+      - name: node-selectors
+        many-to-many:
+          entity: Node
+        join:
+          via: labelSelector
+          path: .spec.nodeSelectors[*]
+          emptyMatchesAll: true
+          matchAllWhenEmpty:
+            - .spec.nodeSelectors
+      - name: peers
+        many-to-many:
+          entity: BGPPeer
+        join:
+          via: nameRef
+          path: .spec.peers[*]
+      - name: all-peers
+        many-to-many:
+          entity: BGPPeer
+        join:
+          via: labelSelector
+          matchAllWhenEmpty:
+            - .spec.peers
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

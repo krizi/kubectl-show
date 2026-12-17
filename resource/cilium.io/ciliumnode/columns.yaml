@@ -1,0 +1,28 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: ciliumnode.cilium.io.v2.pod-cidrs
+spec:
+  name: pod-cidrs
+  resourceRefs:
+    - apiVersion: cilium.io/v2
+      kind: CiliumNode
+  column:
+    header: POD-CIDRS
+    render: '{{range $i, $item := .Resource.spec.ipam.podCIDRs}}{{if $i}}, {{end}}{{with $item}}{{.}}{{else}}<none>{{end}}{{else}}<none>{{end}}'
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: ciliumnode.cilium.io.v2.ingress-addresses
+spec:
+  name: ingress-addresses
+  resourceRef:
+    apiVersion: cilium.io/v2
+    kind: CiliumNode
+  column:
+    header: INGRESS ADDRESSES
+    render: |-
+      {{- with .Resource.spec.ingress -}}
+        {{- if and .ipv4 .ipv6 }}{{.ipv4}}, {{.ipv6}}{{else}}{{or .ipv4 .ipv6 "<none>"}}{{end -}}
+      {{- else -}}<none>{{- end -}}

@@ -1,0 +1,60 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: application.argoproj.io.v1alpha1.health
+spec:
+  name: health
+  resourceRefs:
+    - apiVersion: argoproj.io/v1alpha1
+      kind: Application
+  column:
+    header: HEALTH
+    path: .status.health.status
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: application.argoproj.io.v1alpha1.project
+spec:
+  name: project
+  resourceRefs:
+    - apiVersion: argoproj.io/v1alpha1
+      kind: Application
+  column:
+    header: PROJECT
+    path: .spec.project
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: application.argoproj.io.v1alpha1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: argoproj.io/v1alpha1
+      kind: Application
+  column:
+    header: STATUS
+    render: |-
+      {{- $health := or .Resource.status.health.status "" -}}
+      {{- $sync := or .Resource.status.sync.status "" -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if eq $health "Degraded" "Missing" -}}{{ .Color "error" $health }}
+      {{- else if eq $sync "OutOfSync" -}}{{ .Color "warning" $sync }}
+      {{- else if eq $health "Healthy" -}}{{ .Color "highlight" $health }}
+      {{- else if eq $health "Progressing" "Suspended" "Unknown" -}}{{ .Color "warning" $health }}
+      {{- else -}}{{ .Color "note" (or $health $sync "Not reported") }}
+      {{- end -}}
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: application.argoproj.io.v1alpha1.sync
+spec:
+  name: sync
+  resourceRefs:
+    - apiVersion: argoproj.io/v1alpha1
+      kind: Application
+  column:
+    header: SYNC
+    path: .status.sync.status

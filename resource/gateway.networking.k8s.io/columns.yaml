@@ -1,0 +1,53 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.grpcroute.gateway.networking.k8s.io.v1.hostnames
+spec:
+  name: hostnames
+  resourceRefs:
+    - apiVersion: gateway.networking.k8s.io/v1
+      kind: GRPCRoute
+    - apiVersion: gateway.networking.k8s.io/v1beta1
+      kind: HTTPRoute
+    - apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+    - apiVersion: gateway.networking.k8s.io/v1alpha2
+      kind: TLSRoute
+    - apiVersion: gateway.networking.k8s.io/v1alpha3
+      kind: TLSRoute
+    - apiVersion: gateway.networking.k8s.io/v1
+      kind: TLSRoute
+  column:
+    header: HOSTNAMES
+    render: '{{range $i, $item := .Resource.spec.hostnames}}{{if $i}}, {{end}}{{with $item}}{{.}}{{else}}<none>{{end}}{{else}}<none>{{end}}'
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.grpcroute.gateway.networking.k8s.io.v1.parents
+spec:
+  name: parents
+  resourceRefs:
+    - apiVersion: gateway.networking.k8s.io/v1
+      kind: GRPCRoute
+    - apiVersion: gateway.networking.k8s.io/v1beta1
+      kind: HTTPRoute
+    - apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+    - apiVersion: gateway.networking.k8s.io/v1alpha2
+      kind: TCPRoute
+    - apiVersion: gateway.networking.k8s.io/v1
+      kind: TCPRoute
+    - apiVersion: gateway.networking.k8s.io/v1alpha2
+      kind: TLSRoute
+    - apiVersion: gateway.networking.k8s.io/v1alpha3
+      kind: TLSRoute
+    - apiVersion: gateway.networking.k8s.io/v1
+      kind: TLSRoute
+    - apiVersion: gateway.networking.k8s.io/v1alpha2
+      kind: UDPRoute
+    - apiVersion: gateway.networking.k8s.io/v1
+      kind: UDPRoute
+  column:
+    header: PARENTS
+    render: '{{range $i, $item := .Resource.spec.parentRefs}}{{if $i}}, {{end}}{{with $item.name}}{{.}}{{else}}<none>{{end}}{{else}}<none>{{end}}'

@@ -1,0 +1,12 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: appproject.argoproj.io.v1alpha1.destinations
+spec:
+  name: destinations
+  resourceRefs:
+    - apiVersion: argoproj.io/v1alpha1
+      kind: AppProject
+  column:
+    header: DESTINATIONS
+    render: '{{range $i, $item := .Resource.spec.destinations}}{{if $i}}, {{end}}{{with $item.namespace}}{{.}}{{else}}<none>{{end}}{{else}}<none>{{end}}'

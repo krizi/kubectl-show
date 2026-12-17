@@ -1,0 +1,12 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: storageversion.internal.apiserver.k8s.io.v1alpha1
+spec:
+  entity:
+    name: StorageVersion
+    source:
+      apiVersion: internal.apiserver.k8s.io/v1alpha1
+      kind: StorageVersion
+    id:
+      - name

@@ -1,0 +1,45 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: event.v1
+spec:
+  entity:
+    name: CoreEvent
+    source:
+      apiVersion: v1
+      kind: Event
+    id:
+      - namespace
+      - name
+    properties:
+      reason:
+        type: string
+        path: .reason
+      count:
+        type: integer
+        path: .count
+    associations:
+      - name: namespace
+        inverse: coreEvents
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true
+      - name: regarding
+        inverse: coreEventsRegarding
+        many-to-one:
+          any: true
+        join:
+          via: objectRef
+          path: .involvedObject
+          explicitOnly: true
+      - name: related
+        inverse: coreEventsRelated
+        many-to-one:
+          any: true
+        join:
+          via: objectRef
+          path: .related
+          explicitOnly: true

@@ -1,0 +1,52 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: container.virtual.v1
+spec:
+  entity:
+    name: Container
+    source:
+      apiVersion: virtual/v1
+      kind: Container
+    id:
+      - parentId
+      - name
+    properties:
+      image:
+        type: string
+        path: .image
+      ports:
+        type: list
+        path: .ports
+        items:
+          type: component
+          properties:
+            number:
+              type: integer
+              path: .containerPort
+            protocol:
+              type: string
+      args:
+        type: list
+        path: .args
+        items:
+          type: string
+      resources:
+        type: component
+        path: .resources
+        properties:
+          requests:
+            type: map
+          limits:
+            type: map
+    virtual:
+      parent:
+        apiVersion: v1
+        kind: Pod
+      scope: container
+      name: .name
+      reuseScopeRows: true
+      joins:
+        - scope: container-status
+          'on': .name
+          as: status

@@ -1,0 +1,32 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: ciliumendpoint.cilium.io.v2.identity
+spec:
+  name: identity
+  resourceRefs:
+    - apiVersion: cilium.io/v2
+      kind: CiliumEndpoint
+  column:
+    header: IDENTITY
+    path: .status.identity.id
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: ciliumendpoint.cilium.io.v2.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: cilium.io/v2
+      kind: CiliumEndpoint
+  column:
+    header: STATUS
+    render: |-
+      {{- $state := or .Resource.status.state "" -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if eq $state "not-ready" -}}{{ .Color "error" $state }}
+      {{- else if eq $state "waiting-for-identity" "waiting-to-regenerate" "regenerating" "restoring" "disconnecting" -}}{{ .Color "warning" $state }}
+      {{- else if eq $state "ready" -}}{{ .Color "highlight" $state }}
+      {{- else -}}{{ .Color "note" (or $state "Not reported") }}
+      {{- end -}}

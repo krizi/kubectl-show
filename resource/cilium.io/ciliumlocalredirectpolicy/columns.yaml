@@ -1,0 +1,12 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: ciliumlocalredirectpolicy.cilium.io.v2.service
+spec:
+  name: service
+  resourceRefs:
+    - apiVersion: cilium.io/v2
+      kind: CiliumLocalRedirectPolicy
+  column:
+    header: SERVICE
+    path: .spec.redirectFrontend.serviceMatcher.serviceName

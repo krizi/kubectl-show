@@ -1,0 +1,61 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: node.v1
+spec:
+  entity:
+    name: Node
+    source:
+      apiVersion: v1
+      kind: Node
+    id:
+      - name
+    properties:
+      providerID:
+        type: string
+        path: .spec.providerID
+      labels:
+        type: map
+        path: .metadata.labels
+        values:
+          type: string
+      unschedulable:
+        type: boolean
+        path: .spec.unschedulable
+    associations:
+      - name: config-source
+        many-to-one:
+          entity: ConfigMap
+        join:
+          via: objectRef
+          path: .spec.configSource.configMap
+          defaults:
+            kind: ConfigMap
+          explicitOnly: true
+      - name: config-active
+        many-to-one:
+          entity: ConfigMap
+        join:
+          via: objectRef
+          path: .status.config.active.configMap
+          defaults:
+            kind: ConfigMap
+          explicitOnly: true
+      - name: config-assigned
+        many-to-one:
+          entity: ConfigMap
+        join:
+          via: objectRef
+          path: .status.config.assigned.configMap
+          defaults:
+            kind: ConfigMap
+          explicitOnly: true
+      - name: config-lastknowngood
+        many-to-one:
+          entity: ConfigMap
+        join:
+          via: objectRef
+          path: .status.config.lastKnownGood.configMap
+          defaults:
+            kind: ConfigMap
+          explicitOnly: true

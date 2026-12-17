@@ -1,0 +1,12 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: ciliumegressgatewaypolicy.cilium.io.v2
+spec:
+  entity:
+    name: CiliumEgressGatewayPolicy
+    source:
+      apiVersion: cilium.io/v2
+      kind: CiliumEgressGatewayPolicy
+    id:
+      - name

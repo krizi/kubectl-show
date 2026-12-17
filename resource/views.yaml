@@ -1,0 +1,81 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: events
+spec:
+  query: |
+    SELECT coalesce(e.series.lastObservedTime, e.deprecatedLastTimestamp, e.eventTime, e.deprecatedFirstTimestamp, e.metadata.creationTimestamp) AS time,
+           e.namespace, e.regarding.kind AS objectKind, e.regarding.name AS object,
+           e.type, e.reason, e.note, coalesce(e.series.count, nullif(e.deprecatedCount, 0), 1) AS count
+    FROM orm.events e
+    ORDER BY julianday(time) DESC, time DESC, e.namespace, e.name
+  terminal:
+    columns:
+      - header: TIME
+        field: time
+        type: time
+      - header: OBJECT
+        format: '{{join "/" .objectKind .namespace .object}}'
+      - header: TYPE
+        field: type
+      - header: REASON
+        field: reason
+      - header: COUNT
+        field: count
+      - header: MESSAGE
+        format: '{{truncate 48 .note}}'
+    empty: No events in scope.
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: pod-placement
+spec:
+  query: |
+    SELECT p.namespace, p.name AS pod, p.phase,
+           p.parentKind AS controllerKind, p.parentName AS controller,
+           coalesce(assigned.name, p.nodeName) AS node, candidate.name AS candidateNode
+    FROM Pod p
+    LEFT JOIN p.candidateNodes candidate
+    LEFT JOIN p.node assigned
+    ORDER BY p.namespace, p.name, candidate.name
+  terminal:
+    columns:
+      - header: PHASE
+        field: phase
+    empty: No Pods in scope.
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: container-images
+spec:
+  query: |
+    SELECT c.namespace, c.parentKind AS ownerKind, c.parentName AS owner, c.name AS container, c.image
+    FROM Container c
+    ORDER BY c.namespace, c.parentKind, c.parentName, c.name
+  terminal:
+    columns:
+      - header: IMAGE
+        field: image
+    empty: No containers in scope.
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: secret-refs
+spec:
+  query: |
+    SELECT r.namespace, r.sourceKind, r.source, r.relation, r.field, r.secretNamespace, r.secret,
+           r.key, r.status, r.origin, r.detail, r.file
+    FROM orm.secretReferences r
+    ORDER BY r.namespace, r.sourceKind, r.source, r.field, r.secretNamespace, r.secret, r.key
+  terminal:
+    columns:
+      - header: CONSUMER
+        format: '{{join "/" .sourceKind .namespace .source}}'
+      - header: TARGET
+        format: '{{join "/" "Secret" .secretNamespace .secret}}{{if .key}}[{{.key}}]{{end}}'
+      - header: STATUS
+        field: status
+    empty: No Secret references in scope.

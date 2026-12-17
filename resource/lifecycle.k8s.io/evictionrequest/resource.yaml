@@ -1,0 +1,29 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: evictionrequest.lifecycle.k8s.io.v1alpha1
+spec:
+  entity:
+    name: EvictionRequest
+    source:
+      apiVersion: lifecycle.k8s.io/v1alpha1
+      kind: EvictionRequest
+    id:
+      - namespace
+      - name
+    associations:
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true
+      - name: pod
+        many-to-one:
+          entity: Pod
+        join:
+          via: objectRef
+          path: .spec.target.pod
+          defaults:
+            kind: Pod

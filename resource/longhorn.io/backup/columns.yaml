@@ -1,0 +1,12 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: backup.longhorn.io.v1beta2.snapshot
+spec:
+  name: snapshot
+  resourceRefs:
+    - apiVersion: longhorn.io/v1beta2
+      kind: Backup
+  column:
+    header: SNAPSHOT
+    path: .spec.snapshotName

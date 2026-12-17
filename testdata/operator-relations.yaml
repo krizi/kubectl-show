@@ -1,0 +1,312 @@
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: v1
+    kind: Namespace
+    metadata:
+      name: team
+      labels:
+        scrape: enabled
+  - apiVersion: v1
+    kind: Namespace
+    metadata:
+      name: other
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: web
+      namespace: team
+      labels:
+        app: web
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: other-web
+      namespace: other
+      labels:
+        app: web
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: mesh
+      namespace: team
+  - apiVersion: v1
+    kind: Secret
+    metadata:
+      name: credentials
+      namespace: team
+  - apiVersion: v1
+    kind: Secret
+    metadata:
+      name: manifest-target
+      namespace: team
+  - apiVersion: v1
+    kind: PersistentVolume
+    metadata:
+      name: disk
+  - apiVersion: v1
+    kind: Node
+    metadata:
+      name: worker
+  - apiVersion: gateway.networking.k8s.io/v1
+    kind: GatewayClass
+    metadata:
+      name: cilium
+    spec:
+      controllerName: io.cilium/gateway-controller
+      parametersRef:
+        group: cilium.io
+        kind: CiliumGatewayClassConfig
+        name: network
+        namespace: ingress
+  - apiVersion: cilium.io/v2alpha1
+    kind: CiliumGatewayClassConfig
+    metadata:
+      name: network
+      namespace: ingress
+  - apiVersion: cilium.io/v2
+    kind: CiliumCIDRGroup
+    metadata:
+      name: trusted
+  - apiVersion: cilium.io/v2
+    kind: CiliumNetworkPolicy
+    metadata:
+      name: clients
+      namespace: team
+    spec:
+      ingress:
+        - fromCIDRSet:
+            - cidrGroupRef: trusted
+  - apiVersion: gateway.networking.k8s.io/v1
+    kind: Gateway
+    metadata:
+      name: edge
+      namespace: ingress
+    spec:
+      gatewayClassName: cilium
+  - apiVersion: gateway.networking.k8s.io/v1
+    kind: HTTPRoute
+    metadata:
+      name: site
+      namespace: team
+    spec:
+      parentRefs:
+        - name: edge
+          namespace: ingress
+        - name: mesh
+          group: ''
+          kind: Service
+      rules:
+        - backendRefs:
+            - name: web
+            - name: other-web
+              group: another.example
+              kind: Service
+              namespace: other
+  - apiVersion: monitoring.coreos.com/v1
+    kind: Prometheus
+    metadata:
+      name: central
+      namespace: monitoring
+    spec:
+      serviceMonitorSelector:
+        matchLabels:
+          scraper: central
+      serviceMonitorNamespaceSelector:
+        matchLabels:
+          scrape: enabled
+  - apiVersion: monitoring.coreos.com/v1
+    kind: ServiceMonitor
+    metadata:
+      name: services
+      namespace: team
+      labels:
+        scraper: central
+    spec:
+      selector:
+        matchLabels:
+          app: web
+      namespaceSelector:
+        matchNames:
+          - other
+  - apiVersion: monitoring.coreos.com/v1
+    kind: ServiceMonitor
+    metadata:
+      name: unselected
+      namespace: other
+      labels:
+        scraper: central
+    spec:
+      selector: {}
+  - apiVersion: monitoring.coreos.com/v1
+    kind: ServiceMonitor
+    metadata:
+      name: everywhere
+      namespace: monitoring
+    spec:
+      selector:
+        matchLabels:
+          app: web
+      namespaceSelector:
+        any: true
+  - apiVersion: argoproj.io/v1alpha1
+    kind: AppProject
+    metadata:
+      name: default
+      namespace: argocd
+  - apiVersion: argoproj.io/v1alpha1
+    kind: ApplicationSet
+    metadata:
+      name: apps
+      namespace: argocd
+  - apiVersion: argoproj.io/v1alpha1
+    kind: Application
+    metadata:
+      name: payments
+      namespace: argocd
+      ownerReferences:
+        - apiVersion: argoproj.io/v1alpha1
+          kind: ApplicationSet
+          name: apps
+          controller: true
+    spec:
+      destination:
+        name: in-cluster
+        namespace: team
+    status:
+      sync:
+        status: Synced
+      health:
+        status: Healthy
+      resources:
+        - kind: Service
+          name: web
+          namespace: team
+  - apiVersion: argoproj.io/v1alpha1
+    kind: Application
+    metadata:
+      name: remote
+      namespace: argocd
+    spec:
+      destination:
+        server: https://other.example
+        namespace: team
+    status:
+      resources:
+        - kind: Service
+          name: web
+          namespace: team
+  - apiVersion: external-secrets.io/v1
+    kind: ClusterSecretStore
+    metadata:
+      name: vault
+  - apiVersion: external-secrets.io/v1
+    kind: SecretStore
+    metadata:
+      name: vault
+      namespace: team
+  - apiVersion: external-secrets.io/v1
+    kind: ExternalSecret
+    metadata:
+      name: credentials
+      namespace: team
+    spec:
+      secretStoreRef:
+        name: vault
+        kind: ClusterSecretStore
+  - apiVersion: external-secrets.io/v1
+    kind: ExternalSecret
+    metadata:
+      name: manifest-target
+      namespace: team
+    spec:
+      secretStoreRef:
+        name: vault
+      target:
+        manifest:
+          apiVersion: v1
+          kind: ConfigMap
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: Flow
+    metadata:
+      name: app-log
+      namespace: team
+    spec:
+      localOutputRefs:
+        - local
+  - apiVersion: logging.banzaicloud.io/v1beta1
+    kind: Output
+    metadata:
+      name: local
+      namespace: team
+  - apiVersion: longhorn.io/v1beta2
+    kind: Volume
+    metadata:
+      name: data
+      namespace: longhorn-system
+    status:
+      robustness: healthy
+      kubernetesStatus:
+        pvName: disk
+        pvcName: ''
+  - apiVersion: longhorn.io/v1beta2
+    kind: Replica
+    metadata:
+      name: replica-1
+      namespace: longhorn-system
+    spec:
+      volumeName: data
+  - apiVersion: longhorn.io/v1beta2
+    kind: Node
+    metadata:
+      name: worker
+      namespace: longhorn-system
+  - apiVersion: longhorn.io/v1beta2
+    kind: Backup
+    metadata:
+      name: archive
+      namespace: longhorn-system
+  - apiVersion: metallb.io/v1beta1
+    kind: IPAddressPool
+    metadata:
+      name: public
+      namespace: metallb-system
+  - apiVersion: metallb.io/v1beta1
+    kind: IPAddressPool
+    metadata:
+      name: private
+      namespace: metallb-system
+  - apiVersion: metallb.io/v1beta1
+    kind: L2Advertisement
+    metadata:
+      name: all
+      namespace: metallb-system
+  - apiVersion: metallb.io/v1beta1
+    kind: L2Advertisement
+    metadata:
+      name: selected
+      namespace: metallb-system
+    spec:
+      ipAddressPools:
+        - public
+  - apiVersion: velero.io/v1
+    kind: BackupStorageLocation
+    metadata:
+      name: bucket
+      namespace: velero
+  - apiVersion: velero.io/v1
+    kind: Backup
+    metadata:
+      name: archive
+      namespace: velero
+    spec:
+      storageLocation: bucket
+    status:
+      phase: PartiallyFailed
+  - apiVersion: velero.io/v1
+    kind: Restore
+    metadata:
+      name: latest
+      namespace: velero
+    spec:
+      backupName: archive

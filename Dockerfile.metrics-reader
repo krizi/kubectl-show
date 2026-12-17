@@ -1,0 +1,15 @@
+FROM --platform=$BUILDPLATFORM golang:1.27.4 AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+COPY internal/metrics/prometheus ./internal/metrics/prometheus
+COPY cmd/metrics-reader ./cmd/metrics-reader
+ARG TARGETOS
+ARG TARGETARCH
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -mod=readonly -trimpath -o /reader ./cmd/metrics-reader
+
+FROM scratch
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=build /reader /kubectl-orm-metrics-reader
+USER 65532:65532
+ENTRYPOINT ["/kubectl-orm-metrics-reader"]

@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: web
+      namespace: demo
+    spec:
+      replicas: 0
+      selector:
+        matchLabels:
+          app: web
+      template:
+        metadata:
+          labels:
+            app: web
+        spec:
+          containers:
+            - name: app
+              image: web:1
+              envFrom:
+                - prefix: APP_
+                  configMapRef:
+                    name: settings
+              env:
+                - name: APP_MODE
+                  value: production
+                - name: USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: auth
+                      key: user
+                - name: POD_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.name
+          initContainers:
+            - name: setup
+              image: setup:1
+              envFrom:
+                - prefix: INIT_
+                  secretRef:
+                    name: auth
+              env:
+                - name: APP_MODE
+                  valueFrom:
+                    configMapKeyRef:
+                      name: settings
+                      key: MODE
+  - apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: settings
+      namespace: demo
+    data:
+      LOG: info
+      MODE: default
+  - apiVersion: v1
+    kind: Secret
+    metadata:
+      name: auth
+      namespace: demo
+    data:
+      user: YWxpY2U=

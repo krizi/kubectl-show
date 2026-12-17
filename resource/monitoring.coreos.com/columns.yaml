@@ -1,0 +1,56 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.alertmanager.monitoring.coreos.com.v1.available
+spec:
+  name: available
+  resourceRefs:
+    - apiVersion: monitoring.coreos.com/v1
+      kind: Alertmanager
+    - apiVersion: monitoring.coreos.com/v1
+      kind: Prometheus
+    - apiVersion: monitoring.coreos.com/v1alpha1
+      kind: PrometheusAgent
+    - apiVersion: monitoring.coreos.com/v1
+      kind: ThanosRuler
+  column:
+    header: AVAILABLE
+    path: .status.availableReplicas
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.alertmanager.monitoring.coreos.com.v1.desired
+spec:
+  name: desired
+  resourceRefs:
+    - apiVersion: monitoring.coreos.com/v1
+      kind: Alertmanager
+    - apiVersion: monitoring.coreos.com/v1
+      kind: Prometheus
+    - apiVersion: monitoring.coreos.com/v1alpha1
+      kind: PrometheusAgent
+    - apiVersion: monitoring.coreos.com/v1
+      kind: ThanosRuler
+  column:
+    header: DESIRED
+    path: .spec.replicas
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.alertmanager.monitoring.coreos.com.v1.version
+spec:
+  name: version
+  resourceRefs:
+    - apiVersion: monitoring.coreos.com/v1
+      kind: Alertmanager
+    - apiVersion: monitoring.coreos.com/v1
+      kind: Prometheus
+    - apiVersion: monitoring.coreos.com/v1alpha1
+      kind: PrometheusAgent
+    - apiVersion: monitoring.coreos.com/v1
+      kind: ThanosRuler
+  column:
+    header: VERSION
+    path: .spec.version

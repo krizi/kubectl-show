@@ -1,0 +1,35 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: backendtlspolicy.gateway.networking.k8s.io.v1
+spec:
+  entity:
+    name: BackendTLSPolicy
+    source:
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: BackendTLSPolicy
+    id:
+      - namespace
+      - name
+    versions:
+      - v1alpha3
+    associations:
+      - name: backend
+        many-to-many:
+          entity: Service
+        join:
+          via: objectRef
+          path: .spec.targetRefs[*]
+      - name: trust-bundle
+        many-to-many:
+          entity: ConfigMap
+        join:
+          via: objectRef
+          path: .spec.validation.caCertificateRefs[*]
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

@@ -1,0 +1,24 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: horizontalpodautoscaler.autoscaling.v2.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+  column:
+    header: STATUS
+    render: |-
+      {{- $s := .Resource.status -}}
+      {{- $scale := condition $s.conditions "AbleToScale" -}}
+      {{- $active := condition $s.conditions "ScalingActive" -}}
+      {{- $limited := condition $s.conditions "ScalingLimited" -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if eq $scale.status "False" -}}{{ .Color "error" (or $scale.reason "Unable to scale") }}
+      {{- else if eq $active.status "False" -}}{{ .Color "warning" (or $active.reason "Inactive") }}
+      {{- else if eq $limited.status "True" -}}{{ .Color "warning" (or $limited.reason "Scaling limited") }}
+      {{- else if and (ne $s.desiredReplicas nil) (ne $s.currentReplicas $s.desiredReplicas) -}}{{ .Color "note" "Scaling" }}
+      {{- else if ne $s.currentReplicas nil -}}{{ .Color "highlight" "Active" }}
+      {{- else -}}{{ .Color "note" "Not reported" }}
+      {{- end -}}

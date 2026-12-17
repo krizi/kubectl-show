@@ -1,0 +1,27 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: node.longhorn.io.v1beta2
+spec:
+  entity:
+    name: LonghornNode
+    source:
+      apiVersion: longhorn.io/v1beta2
+      kind: Node
+    id:
+      - namespace
+      - name
+    associations:
+      - name: kubernetes-node
+        many-to-one:
+          entity: Node
+        join:
+          via: nameRef
+          path: .metadata.name
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

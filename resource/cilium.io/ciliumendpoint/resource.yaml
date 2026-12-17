@@ -1,0 +1,27 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: ciliumendpoint.cilium.io.v2
+spec:
+  entity:
+    name: CiliumEndpoint
+    source:
+      apiVersion: cilium.io/v2
+      kind: CiliumEndpoint
+    id:
+      - namespace
+      - name
+    associations:
+      - name: pod
+        many-to-many:
+          entity: Pod
+        join:
+          via: objectRef
+          path: .metadata.ownerReferences[*]
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

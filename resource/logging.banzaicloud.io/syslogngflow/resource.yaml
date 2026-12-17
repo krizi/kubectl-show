@@ -1,0 +1,49 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: syslogngflow.logging.banzaicloud.io.v1beta1
+spec:
+  entity:
+    name: SyslogNGFlow
+    source:
+      apiVersion: logging.banzaicloud.io/v1beta1
+      kind: SyslogNGFlow
+    id:
+      - namespace
+      - name
+    associations:
+      - name: local-outputs
+        many-to-many:
+          entity: SyslogNGOutput
+        join:
+          label: Local output ref
+          via: fieldMatch
+          match:
+            - source: '.spec.localOutputRefs[*]'
+              target: .metadata.name
+            - source: .spec.loggingRef
+              target: .spec.loggingRef
+              default: ''
+      - name: global-outputs
+        many-to-many:
+          entity: SyslogNGClusterOutput
+        join:
+          label: Global output ref
+          via: fieldMatch
+          match:
+            - source: '.spec.globalOutputRefs[*]'
+              target: .metadata.name
+          within:
+            resource:
+              apiVersion: logging.banzaicloud.io/v1beta1
+              kind: Logging
+            sources: syslog-ng-flows
+            targets: syslog-ng-cluster-outputs
+            firstBy: .metadata.name
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

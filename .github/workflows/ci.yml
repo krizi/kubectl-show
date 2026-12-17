@@ -1,0 +1,43 @@
+name: Build, test and release
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+
+permissions:
+  contents: read
+
+# Queue master pushes before checkout so each release sees the previous tag.
+concurrency:
+  group: ci-${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && 'release-master' || github.run_id }}
+  queue: max
+
+jobs:
+  ci:
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: task ci
+
+  release:
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Build artifacts and publish release
+        run: task release
+        env:
+          GH_TOKEN: ${{ github.token }}

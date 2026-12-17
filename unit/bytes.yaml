@@ -1,0 +1,59 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Unit
+metadata:
+  name: bytes
+spec:
+  input: quantity
+  selectBy: magnitude
+  fromBase: value / factor
+  toBase: value * factor
+  default: B
+  orientation: right
+  render: '{{with .Icon}}{{.}} {{end}}{{.Value}} {{.Label}}'
+  types:
+    - id: B
+      factor: 1
+      label: B
+      range:
+        from: 0
+        to: 1 KiB
+      decimals: 0
+    - id: kB
+      factor: 1000
+      label: kB
+    - id: MB
+      factor: 1000000
+      label: MB
+    - id: GB
+      factor: 1000000000
+      label: GB
+    - id: TB
+      factor: 1000000000000
+      label: TB
+    - id: KiB
+      factor: 1024
+      label: KiB
+      range:
+        from: 1 KiB
+        to: 1 MiB
+      decimals: 1
+    - id: MiB
+      factor: 1048576
+      label: MiB
+      range:
+        from: 1 MiB
+        to: 1 GiB
+      decimals: 1
+    - id: GiB
+      factor: 1073741824
+      label: GiB
+      range:
+        from: 1 GiB
+        to: 1 TiB
+      decimals: 2
+    - id: TiB
+      factor: 1099511627776
+      label: TiB
+      range:
+        from: 1 TiB
+      decimals: 2

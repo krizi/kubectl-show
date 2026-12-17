@@ -1,0 +1,582 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: resources.kubectl-orm.krizi.github.io
+spec:
+  group: kubectl-orm.krizi.github.io
+  scope: Namespaced
+  names:
+    plural: resources
+    singular: resource
+    kind: Resource
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          required:
+            - spec
+          properties:
+            apiVersion:
+              type: string
+            kind:
+              type: string
+            metadata:
+              type: object
+            spec:
+              type: object
+              oneOf:
+                - required:
+                    - resource
+                - required:
+                    - entity
+              properties:
+                resource: &resourceRef
+                  type: object
+                  required:
+                    - apiVersion
+                    - kind
+                  properties:
+                    apiVersion: &apiVersion
+                      type: string
+                      pattern: '^([a-z0-9]([-a-z0-9.]*[a-z0-9])?/)?[a-z]([-a-z0-9]*[a-z0-9])?$'
+                    kind: &kind
+                      type: string
+                      pattern: '^[A-Za-z]([-A-Za-z0-9]*[A-Za-z0-9])?$'
+                render: &text
+                  type: string
+                  minLength: 1
+                versions: &apiNames
+                  type: array
+                  items: &apiName
+                    type: string
+                    pattern: '^[a-z]([-a-z0-9]*[a-z0-9])?$'
+                    maxLength: 63
+                scopes: &scopes
+                  type: object
+                  additionalProperties:
+                    type: object
+                    oneOf:
+                      - required:
+                          - path
+                      - required:
+                          - paths
+                    properties:
+                      under: *text
+                      path: *text
+                      paths: &paths
+                        type: array
+                        minItems: 1
+                        items: *text
+                relations:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - id
+                      - via
+                      - to
+                    properties:
+                      id: *text
+                      inverse: *text
+                      cardinality:
+                        type: string
+                        enum:
+                          - one-to-one
+                          - one-to-many
+                          - many-to-one
+                          - many-to-many
+                      produces: &producer
+                        type: object
+                        properties:
+                          when:
+                            type: object
+                            required:
+                              - path
+                              - in
+                            properties:
+                              path: *text
+                              default:
+                                type: string
+                              in: *paths
+                          keys: *text
+                          openKeys: *text
+                          mergeWhen: *text
+                          immutableKeys: *text
+                          skipWhen: *text
+                      to:
+                        type: object
+                        oneOf:
+                          - required:
+                              - apiVersion
+                              - kind
+                          - required:
+                              - oneOf
+                          - required:
+                              - any
+                        properties: &targetFields
+                          apiVersion: *apiVersion
+                          kind: *kind
+                          any:
+                            type: boolean
+                            enum:
+                              - true
+                          oneOf:
+                            type: array
+                            minItems: 1
+                            items: *resourceRef
+                          excludeGroups:
+                            type: array
+                            items:
+                              type: string
+                          matchKinds:
+                            type: array
+                            items:
+                              type: object
+                              required:
+                                - kind
+                              properties:
+                                kind: *kind
+                                group:
+                                  type: string
+                          subresource: *apiName
+                      reciprocal: &reciprocal
+                        type: object
+                        required:
+                          - association
+                        properties:
+                          association: *text
+                          requiredWhen:
+                            type: object
+                            required:
+                              - path
+                              - equals
+                            properties:
+                              path: *text
+                              equals: *text
+                      <<: &joinFields
+                        label: *text
+                        via:
+                          type: string
+                          enum:
+                            - controllerOwner
+                            - nameRef
+                            - objectRef
+                            - labelSelector
+                            - fieldMatch
+                            - orderedSelector
+                            - nodeAffinity
+                            - relationPath
+                            - scopeMembers
+                            - propertyRef
+                        steps: *paths
+                        rules:
+                          type: object
+                          properties:
+                            scope:
+                              type: string
+                              enum:
+                                - source
+                                - cluster
+                            labels: *text
+                            fallbackLabels: *text
+                            namespaceLabels: *text
+                            ignore: *paths
+                            enabledWhen: *text
+                            fields:
+                              type: object
+                              additionalProperties:
+                                type: object
+                                required:
+                                  - path
+                                properties:
+                                  path: *text
+                                  regex:
+                                    type: boolean
+                            members:
+                              type: object
+                              required:
+                                - key
+                                - scope
+                                - path
+                              properties:
+                                key: *text
+                                scope: *text
+                                path: *text
+                        match:
+                          type: array
+                          minItems: 1
+                          items:
+                            type: object
+                            required:
+                              - source
+                              - target
+                            properties:
+                              source: *text
+                              target: *text
+                              default:
+                                type: string
+                        within:
+                          type: object
+                          required:
+                            - resource
+                            - targets
+                          properties:
+                            resource: *resourceRef
+                            sources: *text
+                            targets: *text
+                            firstBy: *text
+                            offlineFallback:
+                              type: string
+                              enum:
+                                - sameNamespace
+                        explicitOnly: &boolean
+                          type: boolean
+                        emptyMatchesAll: *boolean
+                        matchAllWhenEmpty: *paths
+                        selectorLabels:
+                          type: object
+                          properties:
+                            stripPrefixes: *paths
+                            unavailablePrefixes: *paths
+                            namespaceKeys: *paths
+                            namespaceLabelsPrefix: *text
+                            scope:
+                              type: string
+                              enum:
+                                - source
+                                - selector
+                                - cluster
+                            namespaceField: *text
+                            byValue:
+                              type: object
+                              minProperties: 1
+                              additionalProperties:
+                                type: string
+                            fields:
+                              type: object
+                              additionalProperties:
+                                type: object
+                                oneOf:
+                                  - required:
+                                      - path
+                                  - required:
+                                      - paths
+                                properties:
+                                  path: *text
+                                  paths: *paths
+                                  default:
+                                    type: string
+                        namespaces:
+                          type: object
+                          anyOf:
+                            - required:
+                                - selector
+                            - required:
+                                - names
+                          properties:
+                            selector: *text
+                            names: *text
+                            all: *text
+                            onEmpty:
+                              type: string
+                              enum:
+                                - local
+                                - all
+                                - none
+                        from: *text
+                        path: *text
+                        property: *text
+                        referencedProperty: *text
+                        paths: *paths
+                        sourceVersions: *apiNames
+                        nameFormat:
+                          type: string
+                          enum:
+                            - dns-subdomain
+                        nameTemplate: *text
+                        selects: &targetCollection
+                          type: object
+                          required:
+                            - refKey
+                            - collection
+                            - memberKey
+                          properties:
+                            refKey: *text
+                            collection: *text
+                            memberKey: *text
+                            forTargets:
+                              type: array
+                              minItems: 1
+                              items: *resourceRef
+                        requireMembers:
+                          type: array
+                          minItems: 1
+                          items: *targetCollection
+                        whenAny:
+                          type: object
+                          minProperties: 1
+                          additionalProperties:
+                            type: string
+                        bind:
+                          type: object
+                          required:
+                            - path
+                            - name
+                          properties:
+                            path: *text
+                            name: *text
+                            namespace: *text
+                            namespaceFallback: *text
+                            uid: *text
+                            key: *text
+                            optional: *text
+                        defaults:
+                          type: object
+                          properties:
+                            group:
+                              type: string
+                            groupWhenOmitted: *text
+                            kind: *text
+                virtual: &virtual
+                  type: object
+                  required:
+                    - parent
+                  oneOf:
+                    - required:
+                        - scope
+                    - required:
+                        - projection
+                  properties:
+                    parent: *resourceRef
+                    scope: *text
+                    name: *text
+                    reuseScopeRows: *boolean
+                    joins:
+                      type: array
+                      items:
+                        type: object
+                        required:
+                          - scope
+                          - 'on'
+                          - as
+                        properties:
+                          scope: *text
+                          'on': *text
+                          as: *text
+                    projection:
+                      type: object
+                      required:
+                        - sources
+                      properties:
+                        mergeBy:
+                          type: string
+                          enum:
+                            - name
+                        sources:
+                          type: array
+                          minItems: 1
+                          items:
+                            type: object
+                            oneOf:
+                              - required:
+                                  - name
+                                  - value
+                              - required:
+                                  - entries
+                            properties:
+                              from: *text
+                              name: *text
+                              prefix: *text
+                              value: &alternatives
+                                type: array
+                                minItems: 1
+                                items:
+                                  type: object
+                                  oneOf:
+                                    - required:
+                                        - relation
+                                        - targetPath
+                                    - required:
+                                        - path
+                                    - required:
+                                        - rootPathFrom
+                                    - required:
+                                        - literal
+                                  properties:
+                                    relation: *text
+                                    targetPath: *text
+                                    decode:
+                                      type: string
+                                      enum:
+                                        - base64
+                                    path: *text
+                                    rootPathFrom: *text
+                                    literal:
+                                      type: string
+                                    default:
+                                      type: string
+                                    when: *text
+                                    source:
+                                      type: string
+                                    sourceDetail: *text
+                              entries: *alternatives
+
+                entity:
+                  type: object
+                  required:
+                    - name
+                    - source
+                  properties:
+                    name:
+                      type: string
+                      pattern: '^[A-Za-z_][A-Za-z0-9_]*$'
+                    source: *resourceRef
+                    podSpecPath:
+                      type: string
+                      pattern: '^\.[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$'
+                    id: *paths
+                    properties:
+                      type: object
+                      additionalProperties:
+                        <<: &propertyShape
+                          type: object
+                          required:
+                            - type
+                          allOf:
+                            - oneOf:
+                                - required:
+                                    - properties
+                                  properties:
+                                    type:
+                                      enum:
+                                        - component
+                                - not:
+                                    anyOf:
+                                      - required:
+                                          - properties
+                                      - properties:
+                                          type:
+                                            enum:
+                                              - component
+                            - anyOf:
+                                - not:
+                                    required:
+                                      - items
+                                - properties:
+                                    type:
+                                      enum:
+                                        - list
+                            - anyOf:
+                                - not:
+                                    required:
+                                      - values
+                                - properties:
+                                    type:
+                                      enum:
+                                        - map
+                        properties:
+                          <<: &propertyFields
+                            type:
+                              type: string
+                              enum:
+                                - string
+                                - integer
+                                - number
+                                - boolean
+                                - timestamp
+                                - component
+                                - list
+                                - map
+                            path: *text
+                            required: *boolean
+                          properties:
+                            type: object
+                            minProperties: 1
+                            additionalProperties: &nestedProperty
+                              <<: *propertyShape
+                              properties:
+                                <<: *propertyFields
+                                properties:
+                                  type: object
+                                  minProperties: 1
+                                  additionalProperties: &elementProperty
+                                    <<: *propertyShape
+                                    properties:
+                                      <<: *propertyFields
+                                      properties:
+                                        type: object
+                                        minProperties: 1
+                                        additionalProperties: &deeperProperty
+                                          type: object
+                                          x-kubernetes-preserve-unknown-fields: true
+                                      items: *deeperProperty
+                                      values: *deeperProperty
+                                items: *elementProperty
+                                values: *elementProperty
+                          items: *nestedProperty
+                          values: *nestedProperty
+                    associations:
+                      type: array
+                      items:
+                        type: object
+                        required:
+                          - name
+                          - join
+                        oneOf:
+                          - required:
+                              - one-to-one
+                          - required:
+                              - many-to-one
+                          - required:
+                              - one-to-many
+                          - required:
+                              - many-to-many
+                        properties:
+                          name: *text
+                          one-to-one: &associationTarget
+                            type: object
+                            oneOf:
+                              - required:
+                                  - entity
+                              - required:
+                                  - apiVersion
+                                  - kind
+                              - required:
+                                  - oneOf
+                              - required:
+                                  - any
+                            properties:
+                              <<: *targetFields
+                              entity: *text
+                          many-to-one: *associationTarget
+                          one-to-many: *associationTarget
+                          many-to-many: *associationTarget
+                          inverse: *text
+                          produces: *producer
+                          reciprocal: *reciprocal
+                          join:
+                            type: object
+                            required:
+                              - via
+                            not:
+                              anyOf:
+                                - required:
+                                    - id
+                                - required:
+                                    - to
+                                - required:
+                                    - cardinality
+                                - required:
+                                    - inverse
+                                - required:
+                                    - produces
+                                - required:
+                                    - reciprocal
+                            properties: *joinFields
+                    versions: *apiNames
+                    virtual: *virtual
+                    scopes: *scopes
+                    render: *text

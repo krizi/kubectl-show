@@ -1,0 +1,105 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: clientconfigs.kubectl-orm.krizi.github.io
+spec:
+  group: kubectl-orm.krizi.github.io
+  scope: Namespaced
+  names:
+    plural: clientconfigs
+    singular: clientconfig
+    kind: ClientConfig
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          required:
+            - spec
+          properties:
+            apiVersion:
+              type: string
+            kind:
+              type: string
+            metadata:
+              type: object
+            spec:
+              type: object
+              properties:
+                catalog:
+                  type: object
+                  properties:
+                    paths:
+                      type: array
+                      items: &text
+                        type: string
+                        minLength: 1
+                table:
+                  type: object
+                  properties:
+                    noHeaders: &boolean
+                      type: boolean
+                    showKind: *boolean
+                time:
+                  type: object
+                  properties:
+                    preferred:
+                      type: string
+                      enum:
+                        - absolute
+                        - relative
+                    absolute:
+                      type: string
+                      minLength: 1
+                      description: Go time layout for absolute timestamps.
+                    relative:
+                      type: string
+                      minLength: 1
+                      description: Go text template for relative timestamps.
+                colors:
+                  type: object
+                  additionalProperties:
+                    type: string
+                    pattern: '^(#[0-9a-fA-F]{6}|(bright-)?(black|red|green|yellow|blue|magenta|cyan|white))$'
+                relations:
+                  type: object
+                  properties:
+                    discover: *boolean
+                views:
+                  type: object
+                  properties:
+                    default: &viewNames
+                      type: array
+                      minItems: 1
+                      items:
+                        type: string
+                        minLength: 1
+                        pattern: '^[^/,\s]([^/,]*[^/,\s])?$'
+                    byResource:
+                      type: object
+                      additionalProperties: *viewNames
+                units:
+                  type: object
+                  additionalProperties:
+                    type: array
+                    minItems: 1
+                    items:
+                      type: object
+                      required:
+                        - unit
+                        - decimals
+                      properties:
+                        from: &bound
+                          description: An exact numeric literal or a quantity. Quote fractional values to preserve their precision.
+                          x-kubernetes-int-or-string: true
+                          anyOf:
+                            - type: integer
+                            - type: string
+                        to: *bound
+                        unit: *text
+                        decimals:
+                          type: integer
+                          minimum: 0
+                          maximum: 18

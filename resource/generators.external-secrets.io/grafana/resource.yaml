@@ -1,0 +1,21 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: grafana.generators.external-secrets.io.v1alpha1
+spec:
+  entity:
+    name: Grafana
+    source:
+      apiVersion: generators.external-secrets.io/v1alpha1
+      kind: Grafana
+    id:
+      - namespace
+      - name
+    associations:
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

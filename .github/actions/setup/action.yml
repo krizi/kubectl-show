@@ -1,0 +1,23 @@
+name: Set up build tools
+description: Install the Go toolchain, Task and GitVersion on the Linux runner
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: go.mod
+        cache-dependency-path: go.sum
+    - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+      with:
+        version: '3.55.0'
+        checksum: 82ed42072d958476ee5da1619366bcc6bff06cc567eb1403e83be3b03a21dd03
+    - name: Install GitVersion 7.0.1
+      shell: bash
+      working-directory: ${{ runner.temp }}
+      run: |
+        curl --fail --silent --show-error --location --retry 3 -o gitversion.tar.gz \
+          https://github.com/GitTools/GitVersion/releases/download/7.0.1/gitversion-linux-x64-7.0.1.tar.gz
+        echo 'c7aa20fb7bf4f3cfbbe7e04bbfd5900ce541569db6595cda711707ec530bc1de  gitversion.tar.gz' | sha256sum --check
+        mkdir -p gitversion-bin
+        tar -xzf gitversion.tar.gz -C gitversion-bin
+        echo "$RUNNER_TEMP/gitversion-bin" >> "$GITHUB_PATH"

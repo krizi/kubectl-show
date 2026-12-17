@@ -1,0 +1,59 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: volume.longhorn.io.v1beta2.replicas
+spec:
+  name: replicas
+  resourceRefs:
+    - apiVersion: longhorn.io/v1beta2
+      kind: Volume
+  column:
+    header: REPLICAS
+    path: .spec.numberOfReplicas
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: volume.longhorn.io.v1beta2.robustness
+spec:
+  name: robustness
+  resourceRefs:
+    - apiVersion: longhorn.io/v1beta2
+      kind: Volume
+  column:
+    header: ROBUSTNESS
+    path: .status.robustness
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: volume.longhorn.io.v1beta2.size
+spec:
+  name: size
+  resourceRefs:
+    - apiVersion: longhorn.io/v1beta2
+      kind: Volume
+  column:
+    header: SIZE
+    path: .spec.size
+    type: bytes
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: volume.longhorn.io.v1beta2.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: longhorn.io/v1beta2
+      kind: Volume
+  column:
+    header: STATUS
+    render: |-
+      {{- $state := or .Resource.status.robustness "" -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if eq $state "faulted" -}}{{ .Color "fatal" $state }}
+      {{- else if eq $state "degraded" "unknown" -}}{{ .Color "warning" $state }}
+      {{- else if eq $state "healthy" -}}{{ .Color "highlight" $state }}
+      {{- else -}}{{ .Color "note" (or $state "Not reported") }}
+      {{- end -}}

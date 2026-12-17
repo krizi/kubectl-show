@@ -1,0 +1,43 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: restore.velero.io.v1
+spec:
+  entity:
+    name: Restore
+    source:
+      apiVersion: velero.io/v1
+      kind: Restore
+    id:
+      - namespace
+      - name
+    associations:
+      - name: backup
+        many-to-one:
+          entity: Backup
+        join:
+          via: nameRef
+          path: .spec.backupName
+      - name: schedule
+        many-to-one:
+          entity: Schedule
+        join:
+          via: nameRef
+          path: .spec.scheduleName
+      - name: pod-volume-restores
+        one-to-many:
+          entity: PodVolumeRestore
+        join:
+          via: controllerOwner
+      - name: data-downloads
+        one-to-many:
+          entity: DataDownload
+        join:
+          via: controllerOwner
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

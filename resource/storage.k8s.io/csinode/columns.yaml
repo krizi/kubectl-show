@@ -1,0 +1,18 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: csinode.storage.k8s.io.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: storage.k8s.io/v1
+      kind: CSINode
+  column:
+    header: STATUS
+    render: |-
+      {{- $affected := "" -}}
+      {{- range .Resource.status.storageHealth -}}{{- if .healthConditions -}}{{- $affected = .name -}}{{- end -}}{{- end -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if $affected -}}{{ .Color "error" (printf "%s: impaired" $affected) }}
+      {{- else if .Resource.status.storageHealth -}}{{ .Color "highlight" "Healthy" }}
+      {{- else -}}{{ .Color "note" "No health report" }}{{- end -}}

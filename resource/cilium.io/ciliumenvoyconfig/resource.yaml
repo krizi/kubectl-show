@@ -1,0 +1,38 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: ciliumenvoyconfig.cilium.io.v2
+spec:
+  entity:
+    name: CiliumEnvoyConfig
+    source:
+      apiVersion: cilium.io/v2
+      kind: CiliumEnvoyConfig
+    id:
+      - namespace
+      - name
+    associations:
+      - name: services
+        many-to-many:
+          entity: Service
+        join:
+          via: nameRef
+          paths:
+            - .spec.services[*].name
+            - .spec.backendServices[*].name
+      - name: nodes
+        many-to-many:
+          entity: Node
+        join:
+          via: labelSelector
+          path: .spec.nodeSelector
+          emptyMatchesAll: true
+          matchAllWhenEmpty:
+            - .spec.nodeSelector
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

@@ -1,0 +1,14 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: ciliumbgpadvertisement.cilium.io.v2
+spec:
+  entity:
+    name: CiliumBGPAdvertisement
+    source:
+      apiVersion: cilium.io/v2
+      kind: CiliumBGPAdvertisement
+    id:
+      - name
+    versions:
+      - v2alpha1

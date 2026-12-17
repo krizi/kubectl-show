@@ -1,0 +1,121 @@
+version: '3'
+
+vars:
+  PLATFORM: '{{OS}}-{{ARCH}}'
+  BASENAME: bin/kubectl-orm
+  PLATFORMS: linux-amd64 linux-arm64 darwin-amd64 darwin-arm64 windows-amd64 windows-arm64
+
+tasks:
+  version:
+    desc: Print the GitVersion SemVer for this checkout
+    silent: true
+    cmd: &gitversion gitversion --no-fetch --show-variable SemVer
+
+  test:
+    desc: Run all Go tests
+    cmd: go test -mod=readonly ./...
+
+  build:
+    desc: Build the plugin for the local platform
+    vars:
+      VERSION: &version
+        sh: *gitversion
+      TARGET_OS: '{{first (splitList "-" .PLATFORM)}}'
+      TARGET_ARCH: '{{last (splitList "-" .PLATFORM)}}'
+      OUTPUT: '{{.BASENAME}}{{if eq .TARGET_OS "windows"}}.exe{{end}}'
+    cmd: >-
+      CGO_ENABLED=0 GOOS={{.TARGET_OS | q}} GOARCH={{.TARGET_ARCH | q}} go build -mod=readonly -trimpath -ldflags={{printf "-s -w -X main.version=%s" .VERSION | q}} -o {{.OUTPUT | q}} .
+
+  ci:
+    aliases:
+      - default
+    desc: Run tests, compile both commands and check the plugin version
+    vars:
+      VERSION: *version
+    cmds:
+      - task: test
+      - task: build
+      - go build -mod=readonly -trimpath -o bin/metrics-reader{{exeExt}} ./cmd/metrics-reader
+      - test "$(./bin/kubectl-orm{{exeExt}} --version)" = "{{.VERSION}}"
+      - ./bin/kubectl-orm{{exeExt}} check --offline -f testdata/orm-external-secret.yaml
+      - ./bin/kubectl-orm{{exeExt}} query "FROM Pod p INNER JOIN Deployment d" --offline -f testdata/virtual.yaml
+
+  changelog:
+    desc: Write the changes since the previous release to dist/<version>/CHANGELOG.md
+    vars:
+      VERSION: *version
+    cmd: |
+      dir=dist/{{.VERSION | q}}
+      mkdir -p "$dir"
+      previous=$(git describe --tags --first-parent --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' 'HEAD^' 2>/dev/null || true)
+      git log --format='- %s (%h)' "${previous:+$previous..}HEAD" -- > "$dir/CHANGELOG.md"
+
+  dist:
+    desc: Build all six release binaries and their changelog
+    vars:
+      VERSION: *version
+    cmds:
+      - for:
+          var: PLATFORMS
+        task: build
+        vars:
+          PLATFORM: '{{.ITEM}}'
+          BASENAME: 'dist/{{.VERSION}}/kubectl-orm-{{.VERSION}}-{{.ITEM}}'
+      - task: changelog
+
+  release:
+    desc: Build and publish the GitHub release for the current master commit
+    preconditions:
+      - sh: test "$(git branch --show-current)" = master
+        msg: Check out the master commit to release.
+      - sh: test -z "$(git status --porcelain)"
+        msg: Commit the changes so the release binaries match the tagged sources.
+    cmds:
+      - git fetch origin 'refs/tags/*:refs/tags/*'
+      - task: dist
+      - task: publish
+
+  publish:
+    internal: true
+    vars:
+      VERSION: *version
+    cmd: |
+      set -eu
+      version={{.VERSION | q}}
+      tag="v$version"
+      dir="dist/$version"
+      GH_REPO=$(git remote get-url origin)
+      export GH_REPO
+      commit=$(git rev-parse HEAD)
+      tagged=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}" || true)
+      if [ -n "$tagged" ] && [ "$tagged" != "$commit" ]; then
+        echo "Tag $tag already points to $tagged, expected $commit." >&2
+        exit 1
+      fi
+
+      # A failed upload leaves a draft. A completed release can be retried as-is.
+      if ! state=$(gh release view "$tag" --json isDraft,targetCommitish --jq 'if .isDraft then .targetCommitish else "published" end' 2>&1); then
+        if [ "$state" != 'release not found' ]; then
+          echo "$state" >&2
+          exit 1
+        fi
+        state=missing
+      fi
+      case "$state" in
+        published)
+          test "$tagged" = "$commit"
+          echo "$tag is already published."
+          exit 0 ;;
+        missing) gh release create "$tag" --draft --target "$commit" --title "$tag" --notes-file "$dir/CHANGELOG.md" ;;
+        "$commit") ;;
+        *) echo "Draft $tag targets $state, expected $commit." >&2; exit 1 ;;
+      esac
+
+      set -- "$dir/CHANGELOG.md"
+      for platform in {{.PLATFORMS}}; do
+        binary="$dir/kubectl-orm-$version-$platform"
+        case "$platform" in windows-*) binary="$binary.exe" ;; esac
+        set -- "$@" "$binary"
+      done
+      gh release upload "$tag" "$@" --clobber
+      gh release edit "$tag" --draft=false --notes-file "$dir/CHANGELOG.md"

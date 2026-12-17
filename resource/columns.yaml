@@ -1,0 +1,191 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: metrics.cpu-usage
+spec:
+  name: cpu-usage
+  resourceRefs:
+    - apiVersion: v1
+      kind: Node
+    - apiVersion: v1
+      kind: Pod
+    - apiVersion: virtual/v1
+      kind: Container
+  column:
+    header: CPU-USAGE
+    target: metrics-server
+    query:
+      usage: cpu
+    type: cpu
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: metrics.memory-usage
+spec:
+  name: memory-usage
+  resourceRefs:
+    - apiVersion: v1
+      kind: Node
+    - apiVersion: v1
+      kind: Pod
+    - apiVersion: virtual/v1
+      kind: Container
+  column:
+    header: MEMORY-USAGE
+    target: metrics-server
+    query:
+      usage: memory
+    type: bytes
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: global.name
+spec:
+  name: name
+  resourceRefs:
+    - apiVersion: '*'
+      kind: '*'
+  column:
+    header: NAME
+    path: .metadata.name
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: global.namespace
+spec:
+  name: namespace
+  resourceRefs:
+    - apiVersion: '*'
+      kind: '*'
+  column:
+    header: NAMESPACE
+    path: .metadata.namespace
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: global.created
+spec:
+  name: created
+  resourceRef:
+    apiVersion: '*'
+    kind: '*'
+  column:
+    header: CREATED
+    path: .metadata.creationTimestamp
+    type: time
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.ciliumendpoint.cilium.io.v2.state
+spec:
+  name: state
+  resourceRefs:
+    - apiVersion: cilium.io/v2
+      kind: CiliumEndpoint
+    - apiVersion: longhorn.io/v1beta2
+      kind: Backup
+    - apiVersion: longhorn.io/v1beta2
+      kind: Volume
+  column:
+    header: STATE
+    path: .status.state
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.replicaset.apps.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: apps/v1
+      kind: ReplicaSet
+    - apiVersion: v1
+      kind: ReplicationController
+  column:
+    header: STATUS
+    render: |-
+      {{- $s := .Resource.status -}}
+      {{- $desired := .Resource.spec.replicas -}}{{- if eq $desired nil -}}{{- $desired = 1 -}}{{- end -}}
+      {{- $failure := condition $s.conditions "ReplicaFailure" -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if eq $failure.status "True" -}}{{ .Color "error" (or $failure.reason "ReplicaFailure") }}
+      {{- else if not $s -}}{{ .Color "note" "Not reported" }}
+      {{- else if and .Resource.metadata.generation $s.observedGeneration (lt $s.observedGeneration .Resource.metadata.generation) -}}{{ .Color "warning" "Reconciling" }}
+      {{- else if and (eq $desired 0) (not $s.replicas) -}}{{ .Color "note" "Scaled to zero" }}
+      {{- else if or (lt (or $s.readyReplicas 0) $desired) (gt (or $s.replicas 0) $desired) -}}{{ .Color "warning" "Reconciling" }}
+      {{- else -}}{{ .Color "highlight" "Ready" }}
+      {{- end -}}
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.event.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: v1
+      kind: Event
+    - apiVersion: events.k8s.io/v1
+      kind: Event
+  column:
+    header: STATUS
+    render: |-
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if eq .Resource.type "Warning" -}}{{ .Color "warning" (or .Resource.reason "Warning") }}
+      {{- else -}}{{ .Color "note" (or .Resource.reason .Resource.type "Recorded") }}
+      {{- end -}}
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: global.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: '*'
+      kind: '*'
+  column:
+    header: STATUS
+    render: |-
+      {{- $status := .Resource.status -}}
+      {{- $conditions := or (field $status "conditions") .Resource.conditions -}}
+      {{- $rank := 0 -}}{{- $category := "note" -}}{{- $label := "" -}}
+      {{- range items $conditions -}}
+        {{- $type := field . "type" -}}{{- $state := field . "status" -}}
+        {{- if and $type $state -}}
+          {{- $type = printf "%v" $type -}}{{- $state = printf "%v" $state -}}
+          {{- $text := or (field . "reason") (printf "%s=%s" $type $state) -}}
+          {{- $priority := 1 -}}{{- $color := "note" -}}
+          {{- if and (eq $state "True") (eq $type "Failed" "Denied" "FailureTarget") -}}
+            {{- $priority = 5 -}}{{- $color = "fatal" -}}
+          {{- else if and (eq $state "True") (eq $type "Degraded" "ReplicaFailure" "DiskPressure" "MemoryPressure" "PIDPressure" "NetworkUnavailable" "Dangling" "NonStructuralSchema" "NamespaceDeletionDiscoveryFailure" "NamespaceDeletionContentFailure") -}}
+            {{- $priority = 4 -}}{{- $color = "error" -}}
+          {{- else if and (eq $state "False") (eq $type "Ready" "Available" "Healthy" "Established" "NamesAccepted" "AbleToScale" "ScalingActive" "AllEncodingVersionsEqual") -}}
+            {{- $priority = 4 -}}{{- $color = "error" -}}
+          {{- else if or (eq $state "Unknown") (and (eq $state "True") (eq $type "Progressing" "Issuing" "Resizing" "Terminating" "Suspended" "EvictionInProgress" "MigrationRunning" "NamespaceContentRemaining" "NamespaceFinalizersRemaining")) -}}
+            {{- $priority = 3 -}}{{- $color = "warning" -}}
+          {{- else if and (eq $state "True") (eq $type "Ready" "Available" "Healthy" "Established" "Complete" "Succeeded" "Issued" "Approved" "AllEncodingVersionsEqual" "ScalingActive" "TargetEvicted" "CompositePodGroupInitiallyScheduled" "PodGroupInitiallyScheduled") -}}
+            {{- $priority = 2 -}}{{- $color = "highlight" -}}{{- $text = $type -}}
+          {{- end -}}
+          {{- if gt $priority $rank -}}{{- $rank = $priority -}}{{- $category = $color -}}{{- $label = $text -}}{{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- $phase := field $status "phase" -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if and $phase (eq (printf "%v" $phase) "Failed" "Lost") -}}{{ .Color "fatal" $phase }}
+      {{- else if ge $rank 3 -}}{{ .Color $category $label }}
+      {{- else if field $status "healthStatus" "healthConditions" -}}{{ .Color "error" "Volume health impaired" }}
+      {{- else if and (eq .Resource.apiVersion "v1") (eq .Resource.kind "Node") .Resource.spec.unschedulable -}}{{ .Color "note" "SchedulingDisabled" }}
+      {{- else if $phase -}}
+        {{- if eq (printf "%v" $phase) "Pending" "Unknown" "Released" "Terminating" -}}{{ .Color "warning" $phase }}
+        {{- else if eq (printf "%v" $phase) "Running" "Active" "Bound" "Available" "Succeeded" -}}{{ .Color "highlight" $phase }}
+        {{- else -}}{{ .Color "note" $phase }}{{- end -}}
+      {{- else if $label -}}{{ .Color $category $label }}
+      {{- else if $status -}}{{ .Color "note" "Status reported" }}
+      {{- else -}}{{ .Color "note" "Present" }}
+      {{- end -}}

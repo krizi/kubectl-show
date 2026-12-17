@@ -1,0 +1,27 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: instancemanagerupgrade.longhorn.io.v1beta2
+spec:
+  entity:
+    name: InstanceManagerUpgrade
+    source:
+      apiVersion: longhorn.io/v1beta2
+      kind: InstanceManagerUpgrade
+    id:
+      - namespace
+      - name
+    associations:
+      - name: node
+        many-to-one:
+          entity: LonghornNode
+        join:
+          via: nameRef
+          path: .spec.nodeID
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

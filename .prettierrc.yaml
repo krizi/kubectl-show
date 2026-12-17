@@ -1,0 +1,9 @@
+printWidth: 120
+bracketSpacing: false
+singleQuote: true
+plugins:
+  - ./tools/block-yaml.cjs
+overrides:
+  - files: internal/testutil/testdata/table-layouts.fixture
+    options:
+      parser: yaml

@@ -1,0 +1,85 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: prometheusagent.monitoring.coreos.com.v1alpha1
+spec:
+  entity:
+    name: PrometheusAgent
+    source:
+      apiVersion: monitoring.coreos.com/v1alpha1
+      kind: PrometheusAgent
+    id:
+      - namespace
+      - name
+    associations:
+      - name: service-account
+        many-to-one:
+          entity: ServiceAccount
+        join:
+          via: nameRef
+          path: .spec.serviceAccountName
+      - name: mounted-secrets
+        many-to-many:
+          entity: Secret
+        join:
+          via: nameRef
+          path: .spec.secrets[*]
+      - name: mounted-configmaps
+        many-to-many:
+          entity: ConfigMap
+        join:
+          via: nameRef
+          path: .spec.configMaps[*]
+      - name: service-monitor-selector
+        many-to-many:
+          entity: ServiceMonitor
+        join:
+          via: labelSelector
+          path: .spec.serviceMonitorSelector
+          emptyMatchesAll: true
+          namespaces:
+            selector: .spec.serviceMonitorNamespaceSelector
+      - name: pod-monitor-selector
+        many-to-many:
+          entity: PodMonitor
+        join:
+          via: labelSelector
+          path: .spec.podMonitorSelector
+          emptyMatchesAll: true
+          namespaces:
+            selector: .spec.podMonitorNamespaceSelector
+      - name: probe-selector
+        many-to-many:
+          entity: Probe
+        join:
+          via: labelSelector
+          path: .spec.probeSelector
+          emptyMatchesAll: true
+          namespaces:
+            selector: .spec.probeNamespaceSelector
+      - name: scrape-config-selector
+        many-to-many:
+          entity: ScrapeConfig
+        join:
+          via: labelSelector
+          path: .spec.scrapeConfigSelector
+          emptyMatchesAll: true
+          namespaces:
+            selector: .spec.scrapeConfigNamespaceSelector
+      - name: statefulsets
+        one-to-many:
+          entity: StatefulSet
+        join:
+          via: controllerOwner
+      - name: daemonsets
+        one-to-many:
+          entity: DaemonSet
+        join:
+          via: controllerOwner
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

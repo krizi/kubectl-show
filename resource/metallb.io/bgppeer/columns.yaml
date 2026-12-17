@@ -1,0 +1,44 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.bgppeer.metallb.io.v1beta1.address
+spec:
+  name: address
+  resourceRefs:
+    - apiVersion: metallb.io/v1beta1
+      kind: BGPPeer
+    - apiVersion: metallb.io/v1beta2
+      kind: BGPPeer
+  column:
+    header: ADDRESS
+    path: .spec.peerAddress
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.bgppeer.metallb.io.v1beta1.asn
+spec:
+  name: asn
+  resourceRefs:
+    - apiVersion: metallb.io/v1beta1
+      kind: BGPPeer
+    - apiVersion: metallb.io/v1beta2
+      kind: BGPPeer
+  column:
+    header: ASN
+    path: .spec.peerASN
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.bgppeer.metallb.io.v1beta1.bfd-profile
+spec:
+  name: bfd-profile
+  resourceRefs:
+    - apiVersion: metallb.io/v1beta1
+      kind: BGPPeer
+    - apiVersion: metallb.io/v1beta2
+      kind: BGPPeer
+  column:
+    header: BFD-PROFILE
+    path: .spec.bfdProfile

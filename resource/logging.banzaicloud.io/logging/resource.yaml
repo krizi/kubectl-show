@@ -1,0 +1,210 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: logging.logging.banzaicloud.io.v1beta1
+spec:
+  entity:
+    name: Logging
+    source:
+      apiVersion: logging.banzaicloud.io/v1beta1
+      kind: Logging
+    id:
+      - name
+    versions:
+      - v1alpha1
+    associations:
+      - name: agents
+        many-to-many:
+          entity: FluentbitAgent
+        join:
+          label: Collector
+          via: fieldMatch
+          match:
+            - source: .spec.loggingRef
+              target: .spec.loggingRef
+              default: ''
+      - name: flows
+        many-to-many:
+          entity: Flow
+        join:
+          label: Namespaced flow
+          via: fieldMatch
+          match:
+            - source: .spec.loggingRef
+              target: .spec.loggingRef
+              default: ''
+          namespaces:
+            names: .spec.watchNamespaces
+            selector: .spec.watchNamespaceSelector
+            onEmpty: all
+      - name: cluster-flows
+        many-to-many:
+          entity: ClusterFlow
+        join:
+          label: Cluster flow
+          via: fieldMatch
+          match:
+            - source: .spec.loggingRef
+              target: .spec.loggingRef
+              default: ''
+          namespaces:
+            names: .spec.controlNamespace
+            all: .spec.allowClusterResourcesFromAllNamespaces
+            onEmpty: none
+      - name: outputs
+        many-to-many:
+          entity: Output
+        join:
+          label: Configured output
+          via: fieldMatch
+          match:
+            - source: .spec.loggingRef
+              target: .spec.loggingRef
+              default: ''
+          namespaces:
+            names: .spec.watchNamespaces
+            selector: .spec.watchNamespaceSelector
+            onEmpty: all
+      - name: cluster-outputs
+        many-to-many:
+          entity: ClusterOutput
+        join:
+          label: Configured cluster output
+          via: fieldMatch
+          match:
+            - source: .spec.loggingRef
+              target: .spec.loggingRef
+              default: ''
+          namespaces:
+            names: .spec.controlNamespace
+            all: .spec.allowClusterResourcesFromAllNamespaces
+            onEmpty: none
+      - name: syslog-ng-flows
+        many-to-many:
+          entity: SyslogNGFlow
+        join:
+          label: Namespaced flow
+          via: fieldMatch
+          match:
+            - source: .spec.loggingRef
+              target: .spec.loggingRef
+              default: ''
+          namespaces:
+            names: .spec.watchNamespaces
+            selector: .spec.watchNamespaceSelector
+            onEmpty: all
+      - name: syslog-ng-cluster-flows
+        many-to-many:
+          entity: SyslogNGClusterFlow
+        join:
+          label: Cluster flow
+          via: fieldMatch
+          match:
+            - source: .spec.loggingRef
+              target: .spec.loggingRef
+              default: ''
+          namespaces:
+            names: .spec.controlNamespace
+            all: .spec.allowClusterResourcesFromAllNamespaces
+            onEmpty: none
+      - name: syslog-ng-outputs
+        many-to-many:
+          entity: SyslogNGOutput
+        join:
+          label: Configured output
+          via: fieldMatch
+          match:
+            - source: .spec.loggingRef
+              target: .spec.loggingRef
+              default: ''
+          namespaces:
+            names: .spec.watchNamespaces
+            selector: .spec.watchNamespaceSelector
+            onEmpty: all
+      - name: syslog-ng-cluster-outputs
+        many-to-many:
+          entity: SyslogNGClusterOutput
+        join:
+          label: Configured cluster output
+          via: fieldMatch
+          match:
+            - source: .spec.loggingRef
+              target: .spec.loggingRef
+              default: ''
+          namespaces:
+            names: .spec.controlNamespace
+            all: .spec.allowClusterResourcesFromAllNamespaces
+            onEmpty: none
+      - name: fluentd-configs
+        many-to-many:
+          entity: FluentdConfig
+        join:
+          label: Aggregator config candidate
+          via: fieldMatch
+          match:
+            - source: .spec.controlNamespace
+              target: .metadata.namespace
+          namespaces:
+            names: .spec.controlNamespace
+            onEmpty: none
+      - name: syslog-ng-configs
+        many-to-many:
+          entity: SyslogNGConfig
+        join:
+          label: Aggregator config candidate
+          via: fieldMatch
+          match:
+            - source: .spec.controlNamespace
+              target: .metadata.namespace
+          namespaces:
+            names: .spec.controlNamespace
+            onEmpty: none
+      - name: routes
+        many-to-many:
+          entity: LoggingRoute
+        join:
+          label: Routing source
+          via: fieldMatch
+          match:
+            - source: .spec.loggingRef
+              target: .spec.source
+              default: ''
+      - name: default-outputs
+        many-to-many:
+          entity: ClusterOutput
+        join:
+          label: Default flow output ref
+          via: fieldMatch
+          match:
+            - source: '.spec.defaultFlow.globalOutputRefs[*]'
+              target: .metadata.name
+          within:
+            resource:
+              apiVersion: logging.banzaicloud.io/v1beta1
+              kind: Logging
+            targets: cluster-outputs
+            firstBy: .metadata.name
+      - name: error-output
+        many-to-many:
+          entity: ClusterOutput
+        join:
+          label: Error output ref
+          via: fieldMatch
+          match:
+            - source: '.spec.errorOutputRef'
+              target: .metadata.name
+          within:
+            resource:
+              apiVersion: logging.banzaicloud.io/v1beta1
+              kind: Logging
+            targets: cluster-outputs
+            firstBy: .metadata.name
+      - name: control-namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          sourceVersions:
+            - v1beta1
+          via: nameRef
+          path: .spec.controlNamespace
+          explicitOnly: true

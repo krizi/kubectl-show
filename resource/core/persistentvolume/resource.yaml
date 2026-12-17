@@ -1,0 +1,172 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: persistentvolume.v1
+spec:
+  entity:
+    name: PersistentVolume
+    source:
+      apiVersion: v1
+      kind: PersistentVolume
+    id:
+      - name
+    associations:
+      - name: claim
+        one-to-one:
+          entity: PersistentVolumeClaim
+        reciprocal:
+          association: volume
+          requiredWhen:
+            path: .status.phase
+            equals: Bound
+        join:
+          via: objectRef
+          path: .spec.claimRef
+          defaults:
+            kind: PersistentVolumeClaim
+      - name: storage-class
+        many-to-one:
+          entity: StorageClass
+        join:
+          via: nameRef
+          path: .spec.storageClassName
+      - name: volume-attributes-class
+        many-to-one:
+          entity: VolumeAttributesClass
+        join:
+          via: nameRef
+          path: .spec.volumeAttributesClassName
+      - name: csi-driver
+        many-to-one:
+          entity: CSIDriver
+        join:
+          via: nameRef
+          path: .spec.csi.driver
+      - name: controller-expand-secret
+        many-to-one:
+          entity: Secret
+        join:
+          via: objectRef
+          path: .spec.csi.controllerExpandSecretRef
+          defaults:
+            kind: Secret
+      - name: controller-publish-secret
+        many-to-one:
+          entity: Secret
+        join:
+          via: objectRef
+          path: .spec.csi.controllerPublishSecretRef
+          defaults:
+            kind: Secret
+      - name: node-expand-secret
+        many-to-one:
+          entity: Secret
+        join:
+          via: objectRef
+          path: .spec.csi.nodeExpandSecretRef
+          defaults:
+            kind: Secret
+      - name: node-publish-secret
+        many-to-one:
+          entity: Secret
+        join:
+          via: objectRef
+          path: .spec.csi.nodePublishSecretRef
+          defaults:
+            kind: Secret
+      - name: node-stage-secret
+        many-to-one:
+          entity: Secret
+        join:
+          via: objectRef
+          path: .spec.csi.nodeStageSecretRef
+          defaults:
+            kind: Secret
+      - name: cephfs-secret
+        many-to-many:
+          entity: Secret
+        join:
+          via: nameRef
+          bind:
+            path: .spec.cephfs.secretRef
+            name: .name
+            namespace: .namespace
+            namespaceFallback: .spec.claimRef.namespace
+      - name: cinder-secret
+        many-to-one:
+          entity: Secret
+        join:
+          via: objectRef
+          path: .spec.cinder.secretRef
+          defaults:
+            kind: Secret
+      - name: flex-secret
+        many-to-many:
+          entity: Secret
+        join:
+          via: nameRef
+          bind:
+            path: .spec.flexVolume.secretRef
+            name: .name
+            namespace: .namespace
+            namespaceFallback: .spec.claimRef.namespace
+      - name: iscsi-secret
+        many-to-many:
+          entity: Secret
+        join:
+          via: nameRef
+          bind:
+            path: .spec.iscsi.secretRef
+            name: .name
+            namespace: .namespace
+            namespaceFallback: .spec.claimRef.namespace
+      - name: rbd-secret
+        many-to-many:
+          entity: Secret
+        join:
+          via: nameRef
+          bind:
+            path: .spec.rbd.secretRef
+            name: .name
+            namespace: .namespace
+            namespaceFallback: .spec.claimRef.namespace
+      - name: scaleio-secret
+        many-to-many:
+          entity: Secret
+        join:
+          via: nameRef
+          bind:
+            path: .spec.scaleIO.secretRef
+            name: .name
+            namespace: .namespace
+            namespaceFallback: .spec.claimRef.namespace
+      - name: storageos-secret
+        many-to-one:
+          entity: Secret
+        join:
+          via: objectRef
+          path: .spec.storageos.secretRef
+          defaults:
+            kind: Secret
+      - name: azure-file-secret
+        many-to-many:
+          entity: Secret
+        join:
+          via: nameRef
+          bind:
+            path: .spec.azureFile
+            name: .secretName
+            namespace: .secretNamespace
+            namespaceFallback: .spec.claimRef.namespace
+          explicitOnly: true
+      - name: glusterfs-endpoints
+        many-to-many:
+          entity: Endpoints
+        join:
+          via: nameRef
+          bind:
+            path: .spec.glusterfs
+            name: .endpoints
+            namespace: .endpointsNamespace
+            namespaceFallback: .spec.claimRef.namespace
+          explicitOnly: true

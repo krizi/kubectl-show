@@ -1,0 +1,12 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: applicationset.argoproj.io.v1alpha1.project
+spec:
+  name: project
+  resourceRefs:
+    - apiVersion: argoproj.io/v1alpha1
+      kind: ApplicationSet
+  column:
+    header: PROJECT
+    path: .spec.template.spec.project

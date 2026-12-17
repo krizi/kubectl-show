@@ -1,0 +1,693 @@
+# Local layout definitions for tree, metric and relation rendering tests.
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: deployment.v1.env
+spec:
+  name: env
+  resourceRef:
+    apiVersion: 'apps/v1'
+    kind: 'Deployment'
+  rows:
+    - under: container
+      label: Env
+      mergeBy: name
+      sources:
+        - from: import
+          prefix: .prefix
+          entries:
+            - relation: import-configmap
+              targetPath: .data
+            - relation: import-secret
+              targetPath: .data
+              decode: base64
+        - from: variable
+          name: .name
+          value:
+            - relation: env-configmap
+              targetPath: .data
+            - relation: env-secret
+              targetPath: .data
+              decode: base64
+            - when: .valueFrom.fieldRef.fieldPath
+              literal: '<runtime>'
+              source: fieldRef
+              sourceDetail: .valueFrom.fieldRef.fieldPath
+            - when: .valueFrom.resourceFieldRef.resource
+              literal: '<runtime>'
+              source: resourceFieldRef
+              sourceDetail: .valueFrom.resourceFieldRef.resource
+            - when: .valueFrom
+              literal: '<runtime>'
+              source: valueFrom
+            - path: .value
+              default: ''
+              source: literal
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: deployment.apps.v1.overview
+spec:
+  name: overview
+  resourceRef:
+    apiVersion: 'apps/v1'
+    kind: 'Deployment'
+  columns:
+    - ref: replicas
+    - ref: ready
+    - ref: last-status
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: deployment.apps.v1.status
+spec:
+  name: status
+  resourceRef:
+    apiVersion: 'apps/v1'
+    kind: 'Deployment'
+  columns:
+    - ref: status
+    - ref: replicas
+    - ref: ready
+    - ref: last-status
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: certificate.cert-manager.io.v1.cn
+spec:
+  name: cn
+  resourceRef:
+    apiVersion: 'cert-manager.io/v1'
+    kind: 'Certificate'
+  columns:
+    - ref: cn
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: certificate.cert-manager.io.v1.issuer
+spec:
+  name: issuer
+  resourceRef:
+    apiVersion: 'cert-manager.io/v1'
+    kind: 'Certificate'
+  columns:
+    - ref: issuer
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: ciliumnode.cilium.io.v2.connections
+spec:
+  name: connections
+  resourceRef:
+    apiVersion: cilium.io/v2
+    kind: CiliumNode
+  columns:
+    - ref: ingress-addresses
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: network-policies.cilium.connections
+spec:
+  name: connections
+  resourceRefs:
+    - apiVersion: cilium.io/v2
+      kind: CiliumNetworkPolicy
+    - apiVersion: cilium.io/v2
+      kind: CiliumClusterwideNetworkPolicy
+  columns:
+    - ref: action
+    - ref: connection
+    - ref: ports
+    - ref: entity
+  rows:
+    - selectorMatches: selected-endpoints
+    - selectorMatches: peer-endpoints
+    - selectorMatches: ingress-listeners
+    - selectorMatches: nodes
+    - selectorMatches: services
+    - selectorMatches: selected-cidr-groups
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: containers.resources
+spec:
+  name: resources
+  resourceRefs:
+    - apiVersion: v1
+      kind: Pod
+    - apiVersion: virtual/v1
+      kind: Container
+  columns:
+    - ref: cpu-req
+    - ref: memory-req
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: namespace.v1.name
+spec:
+  name: name
+  resourceRef:
+    apiVersion: v1
+    kind: Namespace
+  columns:
+    - ref: name
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: namespace.v1.overview
+spec:
+  name: overview
+  resourceRef:
+    apiVersion: v1
+    kind: Namespace
+  columns:
+    - ref: name
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: pod.v1.container-usage
+spec:
+  name: container-usage
+  resourceRef:
+    apiVersion: 'v1'
+    kind: 'Pod'
+  columns:
+    - ref: container-cpu-usage
+    - ref: container-memory-usage
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: pod.v1.containers
+spec:
+  name: containers
+  resourceRef:
+    apiVersion: 'v1'
+    kind: 'Pod'
+  columns:
+    - ref: container
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: pod.v1.env
+spec:
+  name: env
+  resourceRef:
+    apiVersion: 'v1'
+    kind: 'Pod'
+  rows:
+    - virtual:
+        apiVersion: virtual/v1
+        kind: Env
+      columns:
+        - ref: source
+        - ref: value
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: pod.v1.image
+spec:
+  name: image
+  resourceRef:
+    apiVersion: 'v1'
+    kind: 'Pod'
+  columns:
+    - ref: image
+    - ref: image-pull-policy
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: pod.v1.mount
+spec:
+  name: mount
+  resourceRef:
+    apiVersion: 'v1'
+    kind: 'Pod'
+  columns:
+    - ref: mount
+    - ref: mountpath
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: pod.v1.node
+spec:
+  name: node
+  resourceRef:
+    apiVersion: 'v1'
+    kind: 'Pod'
+  columns:
+    - ref: node
+    - ref: hostip
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: pod.v1.qos
+spec:
+  name: qos
+  resourceRef:
+    apiVersion: 'v1'
+    kind: 'Pod'
+  columns:
+    - ref: qos
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: pod.v1.status
+spec:
+  name: status
+  resourceRef:
+    apiVersion: 'v1'
+    kind: 'Pod'
+  columns:
+    - ref: status
+    - ref: restarts
+    - ref: start
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: pod.v1.volume
+spec:
+  name: volume
+  resourceRef:
+    apiVersion: 'v1'
+    kind: 'Pod'
+  columns:
+    - ref: volume
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: volumes.size
+spec:
+  name: size
+  resourceRefs:
+    - apiVersion: v1
+      kind: PersistentVolume
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+  columns:
+    - ref: capacity
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: volumes.storage-usage
+spec:
+  name: storage-usage
+  resourceRefs:
+    - apiVersion: v1
+      kind: PersistentVolume
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+  columns:
+    - ref: storage-usage
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: logging.debug
+spec:
+  name: debug
+  resourceRefs:
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: Logging
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: Logging
+  columns:
+    - ref: control-namespace
+    - ref: logging-ref
+    - ref: debug-detail
+    - ref: config-status
+  relationPaths:
+    - - agents
+    - - fluentd-configs
+    - - syslog-ng-configs
+    - - flows
+      - source-pods
+    - - flows
+      - local-outputs
+    - - flows
+      - global-outputs
+    - - cluster-flows
+      - source-pods
+    - - cluster-flows
+      - global-outputs
+    - - syslog-ng-flows
+      - local-outputs
+    - - syslog-ng-flows
+      - global-outputs
+    - - syslog-ng-cluster-flows
+      - global-outputs
+    - - outputs
+    - - cluster-outputs
+    - - syslog-ng-outputs
+    - - syslog-ng-cluster-outputs
+    - - default-outputs
+    - - error-output
+    - - routes
+      - targets
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: logging.flows.debug
+spec:
+  name: debug
+  resourceRefs:
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: Flow
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: Flow
+  columns:
+    - ref: logging-ref
+    - ref: debug-detail
+    - ref: status
+    - ref: match
+  relationPaths:
+    - - source-pods
+    - - local-outputs
+    - - global-outputs
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: logging.clusterflows.debug
+spec:
+  name: debug
+  resourceRefs:
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: ClusterFlow
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: ClusterFlow
+  columns:
+    - ref: logging-ref
+    - ref: debug-detail
+    - ref: status
+    - ref: match
+  relationPaths:
+    - - source-pods
+    - - global-outputs
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: logging.syslogngflow.debug
+spec:
+  name: debug
+  resourceRef:
+    apiVersion: logging.banzaicloud.io/v1beta1
+    kind: SyslogNGFlow
+  columns:
+    - ref: logging-ref
+    - ref: debug-detail
+    - ref: status
+  relationPaths:
+    - - local-outputs
+    - - global-outputs
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: logging.syslogngclusterflow.debug
+spec:
+  name: debug
+  resourceRef:
+    apiVersion: logging.banzaicloud.io/v1beta1
+    kind: SyslogNGClusterFlow
+  columns:
+    - ref: logging-ref
+    - ref: debug-detail
+    - ref: status
+  relationPaths:
+    - - global-outputs
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: logging.output.debug
+spec:
+  name: debug
+  resourceRefs:
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: Output
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: Output
+  columns:
+    - ref: logging-ref
+    - ref: debug-detail
+    - ref: status
+  relationPaths:
+    - - flow.logging.banzaicloud.io@local-outputs
+      - source-pods
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: logging.clusteroutput.debug
+spec:
+  name: debug
+  resourceRefs:
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: ClusterOutput
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: ClusterOutput
+  columns:
+    - ref: logging-ref
+    - ref: debug-detail
+    - ref: status
+  relationPaths:
+    - - flow.logging.banzaicloud.io@global-outputs
+      - source-pods
+    - - clusterflow.logging.banzaicloud.io@global-outputs
+      - source-pods
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: logging.syslogngoutput.debug
+spec:
+  name: debug
+  resourceRef:
+    apiVersion: logging.banzaicloud.io/v1beta1
+    kind: SyslogNGOutput
+  columns:
+    - ref: logging-ref
+    - ref: debug-detail
+    - ref: status
+  relationPaths:
+    - - syslogngflow.logging.banzaicloud.io@local-outputs
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: logging.syslogngclusteroutput.debug
+spec:
+  name: debug
+  resourceRef:
+    apiVersion: logging.banzaicloud.io/v1beta1
+    kind: SyslogNGClusterOutput
+  columns:
+    - ref: logging-ref
+    - ref: debug-detail
+    - ref: status
+  relationPaths:
+    - - syslogngflow.logging.banzaicloud.io@global-outputs
+    - - syslogngclusterflow.logging.banzaicloud.io@global-outputs
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: logging.agents.debug
+spec:
+  name: debug
+  resourceRef:
+    apiVersion: logging.banzaicloud.io/v1beta1
+    kind: FluentbitAgent
+  columns:
+    - ref: logging-ref
+    - ref: status
+  relationPaths:
+    - - logging.logging.banzaicloud.io@agents
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: logging.configs.debug
+spec:
+  name: debug
+  resourceRefs:
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: FluentdConfig
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: SyslogNGConfig
+  columns:
+    - ref: status
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: logging.routes.debug
+spec:
+  name: debug
+  resourceRef:
+    apiVersion: logging.banzaicloud.io/v1beta1
+    kind: LoggingRoute
+  columns:
+    - ref: debug-detail
+    - ref: status
+  relationPaths:
+    - - targets
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: global.name
+spec:
+  name: name
+  resourceRef:
+    apiVersion: '*'
+    kind: '*'
+  columns:
+    - ref: namespace
+    - ref: name
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: global.overview
+spec:
+  name: overview
+  resourceRef:
+    apiVersion: '*'
+    kind: '*'
+  columns:
+    - ref: namespace
+    - ref: name
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: global.status
+spec:
+  name: status
+  resourceRef:
+    apiVersion: '*'
+    kind: '*'
+  columns:
+    - ref: status
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: metrics.cpu-usage
+spec:
+  name: cpu-usage
+  resourceRefs:
+    - apiVersion: v1
+      kind: Node
+    - apiVersion: v1
+      kind: Pod
+    - apiVersion: virtual/v1
+      kind: Container
+  columns:
+    - ref: cpu-usage
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: metrics.memory-usage
+spec:
+  name: memory-usage
+  resourceRefs:
+    - apiVersion: v1
+      kind: Node
+    - apiVersion: v1
+      kind: Pod
+    - apiVersion: virtual/v1
+      kind: Container
+  columns:
+    - ref: memory-usage
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: metrics.usage
+spec:
+  name: usage
+  resourceRefs:
+    - apiVersion: v1
+      kind: Node
+    - apiVersion: v1
+      kind: Pod
+    - apiVersion: virtual/v1
+      kind: Container
+  columns:
+    - ref: cpu-usage
+    - ref: memory-usage
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: container.virtual.v1.image
+spec:
+  name: image
+  resourceRef:
+    apiVersion: 'virtual/v1'
+    kind: 'Container'
+  columns:
+    - ref: image
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: container.virtual.v1.status
+spec:
+  name: status
+  resourceRef:
+    apiVersion: 'virtual/v1'
+    kind: 'Container'
+  columns:
+    - ref: status
+    - ref: ready
+    - ref: restarts
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: env.virtual.v1.source
+spec:
+  name: source
+  resourceRef:
+    apiVersion: 'virtual/v1'
+    kind: 'Env'
+  columns:
+    - ref: source
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: View
+metadata:
+  name: env.virtual.v1.value
+spec:
+  name: value
+  resourceRef:
+    apiVersion: 'virtual/v1'
+    kind: 'Env'
+  columns:
+    - ref: value

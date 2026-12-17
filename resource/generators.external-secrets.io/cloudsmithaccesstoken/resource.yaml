@@ -1,0 +1,29 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: cloudsmithaccesstoken.generators.external-secrets.io.v1alpha1
+spec:
+  entity:
+    name: CloudsmithAccessToken
+    source:
+      apiVersion: generators.external-secrets.io/v1alpha1
+      kind: CloudsmithAccessToken
+    id:
+      - namespace
+      - name
+    associations:
+      - name: service-account
+        many-to-one:
+          entity: ServiceAccount
+        join:
+          via: objectRef
+          path: .spec.serviceAccountRef
+          defaults:
+            kind: ServiceAccount
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

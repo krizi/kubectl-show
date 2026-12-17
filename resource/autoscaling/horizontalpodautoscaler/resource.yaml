@@ -1,0 +1,49 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: horizontalpodautoscaler.autoscaling.v2
+spec:
+  entity:
+    name: HorizontalPodAutoscaler
+    source:
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+    id:
+      - namespace
+      - name
+    versions:
+      - v1
+    associations:
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true
+      - name: scale-target
+        many-to-one:
+          any: true
+          subresource: scale
+        join:
+          via: objectRef
+          path: .spec.scaleTargetRef
+          explicitOnly: true
+      - name: metric-source
+        many-to-many:
+          any: true
+        join:
+          sourceVersions:
+            - v2
+          via: objectRef
+          path: '.spec.metrics[*].object.describedObject'
+          explicitOnly: true
+      - name: current-metric-source
+        many-to-many:
+          any: true
+        join:
+          sourceVersions:
+            - v2
+          via: objectRef
+          path: '.status.currentMetrics[*].object.describedObject'
+          explicitOnly: true

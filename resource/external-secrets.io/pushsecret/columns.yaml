@@ -1,0 +1,12 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: pushsecret.external-secrets.io.v1alpha1.source-secret
+spec:
+  name: source-secret
+  resourceRefs:
+    - apiVersion: external-secrets.io/v1alpha1
+      kind: PushSecret
+  column:
+    header: SOURCE-SECRET
+    path: .spec.selector.secret.name

@@ -1,0 +1,12 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: ciliumpodippool.cilium.io.v2alpha1
+spec:
+  entity:
+    name: CiliumPodIPPool
+    source:
+      apiVersion: cilium.io/v2alpha1
+      kind: CiliumPodIPPool
+    id:
+      - name

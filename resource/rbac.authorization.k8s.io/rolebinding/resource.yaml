@@ -1,0 +1,37 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: rolebinding.rbac.authorization.k8s.io.v1
+spec:
+  entity:
+    name: RoleBinding
+    source:
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: RoleBinding
+    id:
+      - namespace
+      - name
+    associations:
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true
+      - name: role
+        many-to-one:
+          oneOf:
+            - apiVersion: rbac.authorization.k8s.io/v1
+              kind: Role
+            - apiVersion: rbac.authorization.k8s.io/v1
+              kind: ClusterRole
+        join:
+          via: objectRef
+          path: .roleRef
+      - name: service-accounts
+        many-to-many:
+          entity: ServiceAccount
+        join:
+          via: objectRef
+          path: '.subjects[*]'

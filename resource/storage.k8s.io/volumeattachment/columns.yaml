@@ -1,0 +1,18 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: volumeattachment.storage.k8s.io.v1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: storage.k8s.io/v1
+      kind: VolumeAttachment
+  column:
+    header: STATUS
+    render: |-
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if .Resource.status.detachError -}}{{ .Color "error" "Detach error" }}
+      {{- else if .Resource.status.attachError -}}{{ .Color "error" "Attach error" }}
+      {{- else if .Resource.status.attached -}}{{ .Color "highlight" "Attached" }}
+      {{- else -}}{{ .Color "warning" "Pending" }}
+      {{- end -}}

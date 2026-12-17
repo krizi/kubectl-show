@@ -1,0 +1,52 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.gateway.gateway.networking.k8s.io.v1beta1.addresses
+spec:
+  name: addresses
+  resourceRefs:
+    - apiVersion: gateway.networking.k8s.io/v1beta1
+      kind: Gateway
+    - apiVersion: gateway.networking.k8s.io/v1
+      kind: Gateway
+  column:
+    header: ADDRESSES
+    render: '{{range $i, $item := .Resource.status.addresses}}{{if $i}}, {{end}}{{with $item.value}}{{.}}{{else}}<none>{{end}}{{else}}<none>{{end}}'
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.gateway.gateway.networking.k8s.io.v1beta1.class
+spec:
+  name: class
+  resourceRefs:
+    - apiVersion: gateway.networking.k8s.io/v1beta1
+      kind: Gateway
+    - apiVersion: gateway.networking.k8s.io/v1
+      kind: Gateway
+  column:
+    header: CLASS
+    path: .spec.gatewayClassName
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.gateway.gateway.networking.k8s.io.v1beta1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: gateway.networking.k8s.io/v1beta1
+      kind: Gateway
+    - apiVersion: gateway.networking.k8s.io/v1
+      kind: Gateway
+  column:
+    header: STATUS
+    render: |-
+      {{- $accepted := condition .Resource.status.conditions "Accepted" -}}
+      {{- $programmed := condition .Resource.status.conditions "Programmed" -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if eq $accepted.status "False" -}}{{ .Color "error" (or $accepted.reason "Not accepted") }}
+      {{- else if eq $programmed.status "True" -}}{{ .Color "highlight" "Programmed" }}
+      {{- else if $programmed -}}{{ .Color "warning" (or $programmed.reason "Not programmed") }}
+      {{- else -}}{{ .Color "note" (or $accepted.reason "Not reported") }}
+      {{- end -}}

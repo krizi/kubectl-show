@@ -1,0 +1,27 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: clusterexternalsecret.external-secrets.io.v1
+spec:
+  entity:
+    name: ClusterExternalSecret
+    source:
+      apiVersion: external-secrets.io/v1
+      kind: ClusterExternalSecret
+    id:
+      - name
+    associations:
+      - name: external-secrets
+        one-to-many:
+          entity: ExternalSecret
+        join:
+          via: controllerOwner
+      - name: cluster-store
+        many-to-one:
+          entity: ClusterSecretStore
+        join:
+          via: objectRef
+          path: .spec.externalSecretSpec.secretStoreRef
+          defaults:
+            group: external-secrets.io
+            kind: SecretStore

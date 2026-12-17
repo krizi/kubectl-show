@@ -1,0 +1,81 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.clusterflow.logging.banzaicloud.io.v1alpha1.global-outputs
+spec:
+  name: global-outputs
+  resourceRefs:
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: ClusterFlow
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: ClusterFlow
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: Flow
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: Flow
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: SyslogNGClusterFlow
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: SyslogNGFlow
+  column:
+    header: GLOBAL-OUTPUTS
+    render: '{{range $i, $item := .Resource.spec.globalOutputRefs}}{{if $i}}, {{end}}{{with $item}}{{.}}{{else}}<none>{{end}}{{else}}<none>{{end}}'
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.flow.logging.banzaicloud.io.v1alpha1.local-outputs
+spec:
+  name: local-outputs
+  resourceRefs:
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: Flow
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: Flow
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: SyslogNGFlow
+  column:
+    header: LOCAL-OUTPUTS
+    render: '{{range $i, $item := .Resource.spec.localOutputRefs}}{{if $i}}, {{end}}{{with $item}}{{.}}{{else}}<none>{{end}}{{else}}<none>{{end}}'
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: shared.clusterflow.logging.banzaicloud.io.v1alpha1.status
+spec:
+  name: status
+  resourceRefs:
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: ClusterFlow
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: ClusterFlow
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: ClusterOutput
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: ClusterOutput
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: Flow
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: Flow
+    - apiVersion: logging.banzaicloud.io/v1alpha1
+      kind: Output
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: Output
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: SyslogNGClusterFlow
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: SyslogNGClusterOutput
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: SyslogNGFlow
+    - apiVersion: logging.banzaicloud.io/v1beta1
+      kind: SyslogNGOutput
+  column:
+    header: STATUS
+    render: |-
+      {{- $s := .Resource.status -}}
+      {{- if .Resource.metadata.deletionTimestamp -}}{{ .Color "warning" "Terminating" }}
+      {{- else if $s.problemsCount -}}{{ .Color "error" (printf "Problems: %v" $s.problemsCount) }}
+      {{- else if $s.active -}}{{ .Color "highlight" "Active" }}
+      {{- else if eq $s.active false -}}{{ .Color "warning" "Inactive" }}
+      {{- else -}}{{ .Color "note" "Not reported" }}
+      {{- end -}}

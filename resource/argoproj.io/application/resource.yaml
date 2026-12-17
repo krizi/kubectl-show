@@ -1,0 +1,38 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: application.argoproj.io.v1alpha1
+spec:
+  entity:
+    name: Application
+    source:
+      apiVersion: argoproj.io/v1alpha1
+      kind: Application
+    id:
+      - namespace
+      - name
+    associations:
+      - name: project
+        many-to-many:
+          entity: AppProject
+        join:
+          via: nameRef
+          nameTemplate: '{{ or .Resource.spec.project "default" }}'
+          nameFormat: dns-subdomain
+      - name: managed-resources
+        many-to-many:
+          any: true
+        join:
+          via: objectRef
+          path: .status.resources[*]
+          whenAny:
+            .spec.destination.server: https://kubernetes.default.svc
+            .spec.destination.name: in-cluster
+          explicitOnly: true
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

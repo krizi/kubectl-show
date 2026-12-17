@@ -1,0 +1,44 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: backup.velero.io.v1
+spec:
+  entity:
+    name: Backup
+    source:
+      apiVersion: velero.io/v1
+      kind: Backup
+    id:
+      - namespace
+      - name
+    associations:
+      - name: storage
+        many-to-one:
+          entity: BackupStorageLocation
+        join:
+          via: nameRef
+          path: .spec.storageLocation
+      - name: snapshot-locations
+        many-to-many:
+          entity: VolumeSnapshotLocation
+        join:
+          via: nameRef
+          path: .spec.volumeSnapshotLocations[*]
+      - name: pod-volume-backups
+        one-to-many:
+          entity: PodVolumeBackup
+        join:
+          via: controllerOwner
+      - name: data-uploads
+        one-to-many:
+          entity: DataUpload
+        join:
+          via: controllerOwner
+      - name: namespace
+        inverse: veleroBackups
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

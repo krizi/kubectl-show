@@ -1,0 +1,12 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: servicemonitor.monitoring.coreos.com.v1.ports
+spec:
+  name: ports
+  resourceRefs:
+    - apiVersion: monitoring.coreos.com/v1
+      kind: ServiceMonitor
+  column:
+    header: PORTS
+    render: '{{range $i, $item := .Resource.spec.endpoints}}{{if $i}}, {{end}}{{with $item.port}}{{.}}{{else}}<none>{{end}}{{else}}<none>{{end}}'

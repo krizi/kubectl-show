@@ -1,0 +1,21 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: hosttailer.logging-extensions.banzaicloud.io.v1alpha1
+spec:
+  entity:
+    name: HostTailer
+    source:
+      apiVersion: logging-extensions.banzaicloud.io/v1alpha1
+      kind: HostTailer
+    id:
+      - namespace
+      - name
+    associations:
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

@@ -1,0 +1,64 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: ipaddresspool.metallb.io.v1beta1.addresses
+spec:
+  name: addresses
+  resourceRefs:
+    - apiVersion: metallb.io/v1beta1
+      kind: IPAddressPool
+  column:
+    header: ADDRESSES
+    render: '{{range $i, $item := .Resource.spec.addresses}}{{if $i}}, {{end}}{{with $item}}{{.}}{{else}}<none>{{end}}{{else}}<none>{{end}}'
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: ipaddresspool.metallb.io.v1beta1.assigned-v4
+spec:
+  name: assigned-v4
+  resourceRefs:
+    - apiVersion: metallb.io/v1beta1
+      kind: IPAddressPool
+  column:
+    header: ASSIGNED-V4
+    path: .status.assignedIPv4
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: ipaddresspool.metallb.io.v1beta1.assigned-v6
+spec:
+  name: assigned-v6
+  resourceRefs:
+    - apiVersion: metallb.io/v1beta1
+      kind: IPAddressPool
+  column:
+    header: ASSIGNED-V6
+    path: .status.assignedIPv6
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: ipaddresspool.metallb.io.v1beta1.available-v4
+spec:
+  name: available-v4
+  resourceRefs:
+    - apiVersion: metallb.io/v1beta1
+      kind: IPAddressPool
+  column:
+    header: AVAILABLE-V4
+    path: .status.availableIPv4
+---
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Column
+metadata:
+  name: ipaddresspool.metallb.io.v1beta1.available-v6
+spec:
+  name: available-v6
+  resourceRefs:
+    - apiVersion: metallb.io/v1beta1
+      kind: IPAddressPool
+  column:
+    header: AVAILABLE-V6
+    path: .status.availableIPv6

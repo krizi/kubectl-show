@@ -1,0 +1,34 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: replicationcontroller.v1
+spec:
+  entity:
+    name: ReplicationController
+    source:
+      apiVersion: v1
+      kind: ReplicationController
+    id:
+      - namespace
+      - name
+    podSpecPath: .spec.template.spec
+    associations:
+      - name: templateContainers
+        one-to-many:
+          entity: Container
+        inverse: replicationControllerTemplate
+        join:
+          via: scopeMembers
+          path: container
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true
+      - name: pods
+        one-to-many:
+          entity: Pod
+        join:
+          via: controllerOwner

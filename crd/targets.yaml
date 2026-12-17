@@ -1,0 +1,185 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: targets.kubectl-orm.krizi.github.io
+spec:
+  group: kubectl-orm.krizi.github.io
+  scope: Namespaced
+  names:
+    plural: targets
+    singular: target
+    kind: Target
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          required:
+            - spec
+          properties:
+            apiVersion:
+              type: string
+            kind:
+              type: string
+            metadata:
+              type: object
+            spec:
+              type: object
+              required:
+                - provider
+              oneOf:
+                - properties:
+                    provider:
+                      enum:
+                        - prometheus
+                  required:
+                    - connection
+                - properties:
+                    provider:
+                      enum:
+                        - metricsServer
+                  not:
+                    required:
+                      - connection
+              properties:
+                provider:
+                  type: string
+                  enum:
+                    - metricsServer
+                    - prometheus
+                connection:
+                  type: object
+                  required:
+                    - mode
+                  oneOf:
+                    - properties:
+                        mode:
+                          enum:
+                            - direct
+                      required:
+                        - endpoint
+                      not:
+                        anyOf:
+                          - required:
+                              - service
+                          - required:
+                              - proxyURL
+                          - required:
+                              - pod
+                    - properties:
+                        mode:
+                          enum:
+                            - httpProxy
+                      required:
+                        - endpoint
+                        - proxyURL
+                      not:
+                        anyOf:
+                          - required:
+                              - service
+                          - required:
+                              - pod
+                    - properties:
+                        mode:
+                          enum:
+                            - queryPod
+                      required:
+                        - endpoint
+                        - pod
+                      not:
+                        anyOf:
+                          - required:
+                              - service
+                          - required:
+                              - proxyURL
+                    - properties:
+                        mode:
+                          enum:
+                            - serviceProxy
+                      required:
+                        - service
+                      not:
+                        anyOf:
+                          - required:
+                              - endpoint
+                          - required:
+                              - proxyURL
+                          - required:
+                              - pod
+                          - required:
+                              - auth
+                          - required:
+                              - tls
+                  properties:
+                    mode:
+                      type: string
+                      enum:
+                        - direct
+                        - httpProxy
+                        - serviceProxy
+                        - queryPod
+                    endpoint: &url
+                      type: string
+                      pattern: '^https?://'
+                    proxyURL: *url
+                    service:
+                      type: object
+                      required:
+                        - namespace
+                        - name
+                      properties:
+                        namespace: &text
+                          type: string
+                          minLength: 1
+                        name: *text
+                        port: *text
+                        scheme:
+                          type: string
+                          enum:
+                            - http
+                            - https
+                    pod:
+                      type: object
+                      required:
+                        - namespace
+                        - image
+                      properties:
+                        namespace: *text
+                        image: *text
+                    auth:
+                      type: object
+                      oneOf:
+                        - required:
+                            - bearerToken
+                        - required:
+                            - username
+                            - password
+                      properties:
+                        bearerToken: &valueRef
+                          type: object
+                          oneOf:
+                            - required:
+                                - env
+                            - required:
+                                - file
+                            - required:
+                                - secretKeyRef
+                          properties:
+                            env: *text
+                            file: *text
+                            secretKeyRef:
+                              type: object
+                              required:
+                                - name
+                                - key
+                              properties:
+                                name: *text
+                                key: *text
+                        username: *valueRef
+                        password: *valueRef
+                    tls:
+                      type: object
+                      properties:
+                        ca: *valueRef

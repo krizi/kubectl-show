@@ -1,0 +1,33 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: shard.longhorn.io.v1beta2
+spec:
+  entity:
+    name: Shard
+    source:
+      apiVersion: longhorn.io/v1beta2
+      kind: Shard
+    id:
+      - namespace
+      - name
+    associations:
+      - name: node
+        many-to-one:
+          entity: LonghornNode
+        join:
+          via: nameRef
+          path: .spec.nodeID
+      - name: shard-group
+        many-to-one:
+          entity: ShardGroup
+        join:
+          via: nameRef
+          path: .spec.shardGroupName
+      - name: namespace
+        many-to-one:
+          entity: Namespace
+        join:
+          via: nameRef
+          path: .metadata.namespace
+          explicitOnly: true

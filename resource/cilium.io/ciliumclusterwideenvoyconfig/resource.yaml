@@ -1,0 +1,22 @@
+apiVersion: kubectl-orm.krizi.github.io/v1alpha1
+kind: Resource
+metadata:
+  name: ciliumclusterwideenvoyconfig.cilium.io.v2
+spec:
+  entity:
+    name: CiliumClusterwideEnvoyConfig
+    source:
+      apiVersion: cilium.io/v2
+      kind: CiliumClusterwideEnvoyConfig
+    id:
+      - name
+    associations:
+      - name: nodes
+        many-to-many:
+          entity: Node
+        join:
+          via: labelSelector
+          path: .spec.nodeSelector
+          emptyMatchesAll: true
+          matchAllWhenEmpty:
+            - .spec.nodeSelector
