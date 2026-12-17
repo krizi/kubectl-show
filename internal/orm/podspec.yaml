@@ -1,0 +1,238 @@
+scopes:
+  container:
+    paths:
+      - .containers[*]
+      - .initContainers[*]
+      - .ephemeralContainers[*]
+  variable:
+    under: container
+    path: .env[*]
+  import:
+    under: container
+    path: .envFrom[*]
+associations:
+  - name: templateContainers
+    one-to-many:
+      entity: Container
+    join:
+      via: scopeMembers
+      path: container
+  - name: template-secrets
+    many-to-many:
+      entity: Secret
+    join:
+      via: nameRef
+      paths:
+        - '.containers[*].env[*].valueFrom.secretKeyRef.name'
+        - '.containers[*].envFrom[*].secretRef.name'
+        - '.initContainers[*].env[*].valueFrom.secretKeyRef.name'
+        - '.initContainers[*].envFrom[*].secretRef.name'
+        - '.ephemeralContainers[*].env[*].valueFrom.secretKeyRef.name'
+        - '.ephemeralContainers[*].envFrom[*].secretRef.name'
+        - '.imagePullSecrets[*].name'
+        - '.volumes[*].secret.secretName'
+        - '.volumes[*].projected.sources[*].secret.name'
+        - '.volumes[*].csi.nodePublishSecretRef.name'
+        - '.volumes[*].azureFile.secretName'
+        - '.volumes[*].cephfs.secretRef.name'
+        - '.volumes[*].cinder.secretRef.name'
+        - '.volumes[*].flexVolume.secretRef.name'
+        - '.volumes[*].iscsi.secretRef.name'
+        - '.volumes[*].rbd.secretRef.name'
+        - '.volumes[*].scaleIO.secretRef.name'
+        - '.volumes[*].storageos.secretRef.name'
+      explicitOnly: true
+  - name: template-configmaps
+    many-to-many:
+      entity: ConfigMap
+    join:
+      via: nameRef
+      paths:
+        - '.containers[*].env[*].valueFrom.configMapKeyRef.name'
+        - '.containers[*].envFrom[*].configMapRef.name'
+        - '.initContainers[*].env[*].valueFrom.configMapKeyRef.name'
+        - '.initContainers[*].envFrom[*].configMapRef.name'
+        - '.ephemeralContainers[*].env[*].valueFrom.configMapKeyRef.name'
+        - '.ephemeralContainers[*].envFrom[*].configMapRef.name'
+        - '.volumes[*].configMap.name'
+        - '.volumes[*].projected.sources[*].configMap.name'
+      explicitOnly: true
+  - name: env-configmap
+    many-to-many:
+      entity: ConfigMap
+    join:
+      from: variable
+      via: nameRef
+      bind:
+        path: .valueFrom.configMapKeyRef
+        name: .name
+        key: .key
+        optional: .optional
+      explicitOnly: true
+  - name: env-secret
+    many-to-many:
+      entity: Secret
+    join:
+      from: variable
+      via: nameRef
+      bind:
+        path: .valueFrom.secretKeyRef
+        name: .name
+        key: .key
+        optional: .optional
+      explicitOnly: true
+  - name: import-configmap
+    many-to-many:
+      entity: ConfigMap
+    join:
+      from: import
+      via: nameRef
+      bind:
+        path: .configMapRef
+        name: .name
+        optional: .optional
+      explicitOnly: true
+  - name: import-secret
+    many-to-many:
+      entity: Secret
+    join:
+      from: import
+      via: nameRef
+      bind:
+        path: .secretRef
+        name: .name
+        optional: .optional
+      explicitOnly: true
+  - name: service-account
+    many-to-one:
+      entity: ServiceAccount
+    join:
+      via: nameRef
+      paths:
+        - .serviceAccountName
+        - .serviceAccount
+      explicitOnly: true
+  - name: node
+    many-to-one:
+      entity: Node
+    join:
+      via: nameRef
+      path: .nodeName
+      explicitOnly: true
+  - name: node-selector
+    many-to-many:
+      entity: Node
+    join:
+      via: labelSelector
+      path: .nodeSelector
+      explicitOnly: true
+  - name: priority-class
+    many-to-one:
+      entity: PriorityClass
+    join:
+      via: nameRef
+      path: .priorityClassName
+      explicitOnly: true
+  - name: runtime-class
+    many-to-one:
+      entity: RuntimeClass
+    join:
+      via: nameRef
+      path: .runtimeClassName
+      explicitOnly: true
+  - name: volume-claims
+    many-to-many:
+      entity: PersistentVolumeClaim
+    join:
+      via: nameRef
+      path: '.volumes[*].persistentVolumeClaim.claimName'
+      explicitOnly: true
+  - name: csi-driver
+    many-to-many:
+      entity: CSIDriver
+    join:
+      via: nameRef
+      path: '.volumes[*].csi.driver'
+      explicitOnly: true
+  - name: endpoint-volumes
+    many-to-many:
+      entity: Endpoints
+    join:
+      via: nameRef
+      path: '.volumes[*].glusterfs.endpoints'
+      explicitOnly: true
+  - name: trust-bundles
+    many-to-many:
+      entity: ClusterTrustBundle
+    join:
+      via: nameRef
+      path: '.volumes[*].projected.sources[*].clusterTrustBundle.name'
+      explicitOnly: true
+  - name: resource-claims
+    many-to-many:
+      entity: ResourceClaim
+    join:
+      via: nameRef
+      path: '.resourceClaims[*].resourceClaimName'
+      explicitOnly: true
+  - name: claim-templates
+    many-to-many:
+      entity: ResourceClaimTemplate
+    join:
+      via: nameRef
+      path: '.resourceClaims[*].resourceClaimTemplateName'
+      explicitOnly: true
+  - name: pod-group
+    many-to-one:
+      entity: PodGroup
+    join:
+      via: nameRef
+      path: .schedulingGroup.podGroupName
+      explicitOnly: true
+  - name: volume-storage-classes
+    many-to-many:
+      entity: StorageClass
+    join:
+      via: nameRef
+      path: '.volumes[*].ephemeral.volumeClaimTemplate.spec.storageClassName'
+      explicitOnly: true
+  - name: volume-attribute-classes
+    many-to-many:
+      entity: VolumeAttributesClass
+    join:
+      via: nameRef
+      path: '.volumes[*].ephemeral.volumeClaimTemplate.spec.volumeAttributesClassName'
+      explicitOnly: true
+  - name: ephemeral-data-source
+    many-to-many:
+      entity: PersistentVolumeClaim
+    join:
+      via: objectRef
+      path: '.volumes[*].ephemeral.volumeClaimTemplate.spec.dataSource'
+      explicitOnly: true
+  - name: ephemeral-snapshot
+    many-to-many:
+      any: true
+      matchKinds:
+        - group: snapshot.storage.k8s.io
+          kind: VolumeSnapshot
+    join:
+      via: objectRef
+      path: '.volumes[*].ephemeral.volumeClaimTemplate.spec.dataSource'
+      explicitOnly: true
+  - name: ephemeral-data-source-ref
+    many-to-many:
+      entity: PersistentVolumeClaim
+    join:
+      via: objectRef
+      path: '.volumes[*].ephemeral.volumeClaimTemplate.spec.dataSourceRef'
+      explicitOnly: true
+  - name: ephemeral-external-data-source-ref
+    many-to-many:
+      any: true
+      excludeGroups:
+        - ''
+    join:
+      via: objectRef
+      path: '.volumes[*].ephemeral.volumeClaimTemplate.spec.dataSourceRef'
+      explicitOnly: true

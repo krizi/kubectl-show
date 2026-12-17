@@ -1,0 +1,79 @@
+# Kubernetes v1.37.0. One row per readable top-level GroupResource. The first version is the preferred served version for this resource.
+# https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/api/discovery/api__v1.json  sha256:42826c23c911b595c495f93ccfae15de0869908fa7d539601e4b3acbb8ebfffc
+# https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/api/discovery/aggregated_v2.json  sha256:88bbc6838fa03ad402caf2796f59a03111865a31ec7216434b35e84b07fec5a8
+# Kubernetes field definitions: https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/api/openapi-spec/swagger.json  sha256:465276aedf437726de5a6ed23a41b86d78bb0d347edf251a755ae26a93cdd8a6
+# Select top-level resources with get or list, preserving discovery version order. The final column lists their served subresources.
+# Verify upstream: KUBECTL_ORM_DISCOVERY_DIR=<kubernetes-v1.37.0>/api/discovery go test . -run TestKubernetes137Discovery
+# group	kind	plural	scope	versions	shortNames	subresources
+admissionregistration.k8s.io	MutatingAdmissionPolicy	mutatingadmissionpolicies	Cluster	v1,v1beta1,v1alpha1	-	-
+admissionregistration.k8s.io	MutatingAdmissionPolicyBinding	mutatingadmissionpolicybindings	Cluster	v1,v1beta1,v1alpha1	-	-
+admissionregistration.k8s.io	MutatingWebhookConfiguration	mutatingwebhookconfigurations	Cluster	v1	-	-
+admissionregistration.k8s.io	ValidatingAdmissionPolicy	validatingadmissionpolicies	Cluster	v1	-	status
+admissionregistration.k8s.io	ValidatingAdmissionPolicyBinding	validatingadmissionpolicybindings	Cluster	v1	-	-
+admissionregistration.k8s.io	ValidatingWebhookConfiguration	validatingwebhookconfigurations	Cluster	v1	-	-
+apiextensions.k8s.io	CustomResourceDefinition	customresourcedefinitions	Cluster	v1	crd,crds	status
+apiregistration.k8s.io	APIService	apiservices	Cluster	v1	-	status
+apps	ControllerRevision	controllerrevisions	Namespaced	v1	-	-
+apps	DaemonSet	daemonsets	Namespaced	v1	ds	status
+apps	Deployment	deployments	Namespaced	v1	deploy	scale,status
+apps	ReplicaSet	replicasets	Namespaced	v1	rs	scale,status
+apps	StatefulSet	statefulsets	Namespaced	v1	sts	scale,status
+autoscaling	HorizontalPodAutoscaler	horizontalpodautoscalers	Namespaced	v2,v1	hpa	status
+batch	CronJob	cronjobs	Namespaced	v1	cj	status
+batch	Job	jobs	Namespaced	v1	-	status
+certificates.k8s.io	CertificateSigningRequest	certificatesigningrequests	Cluster	v1	csr	approval,status
+certificates.k8s.io	ClusterTrustBundle	clustertrustbundles	Cluster	v1,v1beta1	-	-
+certificates.k8s.io	PodCertificateRequest	podcertificaterequests	Namespaced	v1,v1beta1	-	status
+coordination.k8s.io	Lease	leases	Namespaced	v1	-	-
+coordination.k8s.io	LeaseCandidate	leasecandidates	Namespaced	v1beta1,v1alpha2	-	-
+core	ComponentStatus	componentstatuses	Cluster	v1	cs	-
+core	ConfigMap	configmaps	Namespaced	v1	cm	-
+core	Endpoints	endpoints	Namespaced	v1	ep	-
+core	Event	events	Namespaced	v1	ev	-
+core	LimitRange	limitranges	Namespaced	v1	limits	-
+core	Namespace	namespaces	Cluster	v1	ns	finalize,status
+core	Node	nodes	Cluster	v1	no	proxy,status
+core	PersistentVolume	persistentvolumes	Cluster	v1	pv	status
+core	PersistentVolumeClaim	persistentvolumeclaims	Namespaced	v1	pvc	status
+core	Pod	pods	Namespaced	v1	po	attach,binding,ephemeralcontainers,eviction,exec,log,portforward,proxy,resize,status
+core	PodTemplate	podtemplates	Namespaced	v1	-	-
+core	ReplicationController	replicationcontrollers	Namespaced	v1	rc	scale,status
+core	ResourceQuota	resourcequotas	Namespaced	v1	quota	status
+core	Secret	secrets	Namespaced	v1	-	-
+core	Service	services	Namespaced	v1	svc	proxy,status
+core	ServiceAccount	serviceaccounts	Namespaced	v1	sa	token
+discovery.k8s.io	EndpointSlice	endpointslices	Namespaced	v1	-	-
+events.k8s.io	Event	events	Namespaced	v1	ev	-
+flowcontrol.apiserver.k8s.io	FlowSchema	flowschemas	Cluster	v1	-	status
+flowcontrol.apiserver.k8s.io	PriorityLevelConfiguration	prioritylevelconfigurations	Cluster	v1	-	status
+internal.apiserver.k8s.io	StorageVersion	storageversions	Cluster	v1alpha1	-	status
+lifecycle.k8s.io	Eviction	evictions	Namespaced	v1alpha1	-	status
+lifecycle.k8s.io	EvictionRequest	evictionrequests	Namespaced	v1alpha1	-	status
+networking.k8s.io	Ingress	ingresses	Namespaced	v1	ing	status
+networking.k8s.io	IngressClass	ingressclasses	Cluster	v1	-	-
+networking.k8s.io	IPAddress	ipaddresses	Cluster	v1	ip	-
+networking.k8s.io	NetworkPolicy	networkpolicies	Namespaced	v1	netpol	-
+networking.k8s.io	ServiceCIDR	servicecidrs	Cluster	v1	-	status
+node.k8s.io	RuntimeClass	runtimeclasses	Cluster	v1	-	-
+policy	PodDisruptionBudget	poddisruptionbudgets	Namespaced	v1	pdb	status
+rbac.authorization.k8s.io	ClusterRole	clusterroles	Cluster	v1	-	-
+rbac.authorization.k8s.io	ClusterRoleBinding	clusterrolebindings	Cluster	v1	-	-
+rbac.authorization.k8s.io	Role	roles	Namespaced	v1	-	-
+rbac.authorization.k8s.io	RoleBinding	rolebindings	Namespaced	v1	-	-
+resource.k8s.io	DeviceClass	deviceclasses	Cluster	v1,v1beta2,v1beta1	-	-
+resource.k8s.io	DeviceTaintRule	devicetaintrules	Cluster	v1,v1beta2,v1alpha3	-	status
+resource.k8s.io	ResourceClaim	resourceclaims	Namespaced	v1,v1beta2,v1beta1	-	status
+resource.k8s.io	ResourceClaimTemplate	resourceclaimtemplates	Namespaced	v1,v1beta2,v1beta1	-	-
+resource.k8s.io	ResourcePoolStatusRequest	resourcepoolstatusrequests	Cluster	v1alpha3	-	status
+resource.k8s.io	ResourceSlice	resourceslices	Cluster	v1,v1beta2,v1beta1	-	-
+scheduling.k8s.io	CompositePodGroup	compositepodgroups	Namespaced	v1alpha3	-	status
+scheduling.k8s.io	PodGroup	podgroups	Namespaced	v1beta1,v1alpha3	-	status
+scheduling.k8s.io	PriorityClass	priorityclasses	Cluster	v1	pc	-
+scheduling.k8s.io	Workload	workloads	Namespaced	v1beta1,v1alpha3	-	-
+storage.k8s.io	CSIDriver	csidrivers	Cluster	v1	-	-
+storage.k8s.io	CSINode	csinodes	Cluster	v1	-	status
+storage.k8s.io	CSIStorageCapacity	csistoragecapacities	Namespaced	v1	-	-
+storage.k8s.io	StorageClass	storageclasses	Cluster	v1	sc	-
+storage.k8s.io	VolumeAttachment	volumeattachments	Cluster	v1	-	status
+storage.k8s.io	VolumeAttributesClass	volumeattributesclasses	Cluster	v1	vac	-
+storagemigration.k8s.io	StorageVersionMigration	storageversionmigrations	Cluster	v1,v1beta1	-	status

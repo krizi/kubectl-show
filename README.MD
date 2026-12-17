@@ -39,3 +39,12 @@ argocd      argocd-server-d896cbbcb-xr2ht                   ssh-known-hosts,tls-
 ```
 # Restrictions
 use jsonpath views or combien custom columns together. not possible for the moment to combine different jsonpath columns. 
+
+## Build, test and release
+
+The Go packages follow the path from Kubernetes objects to terminal output.
+
+- [internal/orm](internal/orm) compiles Resource mappings and resolves entity properties, identities and named associations against a live or offline snapshot. The offline reference check uses this same mapper, including targets derived from operator resources.
+- [internal/ormquery](internal/ormquery) parses queries, resolves explicit and implicit joins through the mapper, and executes the resulting SQL in SQLite. Its result includes the column and hierarchy information used by the terminal.
+- [internal/ormcheck](internal/ormcheck) turns the mapper's reference findings into the CI report and command result.
+- [internal/show](internal/show) loads the active profile, resolves saved views and renders tables and trees. [internal/cli](internal/cli) connects the kubectl commands and flags to these operations.
